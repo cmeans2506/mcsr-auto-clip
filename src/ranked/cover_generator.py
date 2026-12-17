@@ -26,7 +26,7 @@ class CoverGenerator(BaseCoverGenerator):
         return True
 
     def get_bg_path(self) -> Path:
-        return config.ranked_video_dir / f'bg[{self.match_info.id_}].webp'
+        return config.ranked_video_dir / f'bg[{self.match_info.id_}].jpg'
 
     def get_render_data(self) -> dict[str, Any]:
         return {

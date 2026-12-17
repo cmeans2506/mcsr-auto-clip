@@ -72,7 +72,7 @@ class CoverGenerator(BaseCoverGenerator):
         return config.template_dir / "cover_for_rsg.html"
 
     def get_bg_path(self) -> Path:
-        return config.rsg_video_dir / f'bg[{self._live_run.id}].webp'
+        return config.rsg_video_dir / f'bg[{self._live_run.id}].jpg'
 
     def get_render_data(self) -> dict[str, Any]:
         image_src = self.get_image_src()

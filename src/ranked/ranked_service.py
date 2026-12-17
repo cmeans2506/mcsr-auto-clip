@@ -310,7 +310,7 @@ class RankedService:
         latest_match_data = self.get_match_data(latest_match.id_)
 
         def is_death_timeline(timeline: MatchData.Timeline) -> bool:
-            return timeline.type_ == "projectelo.timeline.death" and timeline.uuid == config.player.uuid
+            return timeline.type_ == TimelineType.DEATH and timeline.uuid == config.player.uuid
         if util.find_first(is_death_timeline, latest_match_data.timelines) is None:
             return None
 

@@ -92,8 +92,9 @@ class AutoClip:
         if latest_match is None and latest_match_data is None:
             return
 
+        match_id = latest_match.id_ if latest_match is not None else latest_match_data.id_
         raw_video_path = self.obs_controller.save_replay()
-        logger.info(f"Saved replay for match [{latest_match.id_}]: {raw_video_path}")
+        logger.info(f"Saved replay for match [{match_id}]: {raw_video_path}")
 
         if latest_match is not None:
             self.ranked_any(match_info=latest_match, raw_video_path=raw_video_path)

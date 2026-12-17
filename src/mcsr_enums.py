@@ -59,6 +59,7 @@ class TimelineType(StrEnum):
     FOLLOW_ENDER_EYE = "story.follow_ender_eye"
     ENTER_THE_END = "story.enter_the_end"
     KILL_DRAGON = "end.kill_dragon"
+    DEATH = "projectelo.timeline.death"
     UNKNOWN = "unknown"
 
     @classmethod

@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from functools import cache
 from typing import Optional
 
-from playwright.sync_api import sync_playwright, ViewportSize
+from base.browser_screenshot import render_cover
 from jinja2 import Template
 from pathlib import Path
 import mimetypes
@@ -48,52 +48,13 @@ class BaseCoverGenerator(ABC):
         :param output_path: 图片
         :return: 生成成功的时候返回生成图片的路径，生成错误的时候返回 None
         """
-        with sync_playwright() as p:
-            browser = None
-            channels = ["chrome", "msedge"]
-
-            for channel in channels:
-                try:
-                    logger.debug(f"Attempting to launch browser using {channel}...")
-                    browser = p.chromium.launch(channel=channel)
-                    break
-                except Exception as e:
-                    logger.info(f"failed to launch using {channel}: {e}")
-
-            if not browser:
-                logger.warning("Unable to launch Chrome or Edge browser.")
-                return None
-
-            try:
-                v_size: ViewportSize = {"width": 1920, "height": 1080}
-
-                context = browser.new_context(viewport=v_size)
-                page = context.new_page()
-
-                page.set_content(html_content, wait_until="networkidle")
-
-                image_load_errors = page.evaluate("""
-                () => {
-                    const imgs = Array.from(document.images);
-                    return imgs
-                        .filter(img => !img.complete || img.naturalWidth === 0)
-                        .map(img => img.src);
-                }
-                """)
-
-                if image_load_errors:
-                    logger.warning(f"Images failed to render: {image_load_errors}")
-                    return None
-
-                page.screenshot(path=output_path)
-                logger.info(f"Cover generated at: {output_path}")
-                return output_path
-
-            except Exception as e:
-                logger.warning(f"Error occurred during cover generation: {e}")
-                return None
-            finally:
-                browser.close()
+        try:
+            render_cover(html_content, output_path)
+            logger.info(f"Cover generated at: {output_path}")
+            return output_path
+        except Exception as e:
+            logger.warning(f"Error generating cover: {e}")
+            return None
 
     @abstractmethod
     def get_template_file_path(self) -> Path:
