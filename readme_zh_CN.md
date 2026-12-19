@@ -19,7 +19,7 @@
 
 1. OBS 中开启WebSocket服务器
    ```
-   OBS菜单栏 -> 工具 -> WebSocket服务器设置 -> 启用，身份验证关闭
+   OBS菜单栏 -> 工具 -> WebSocket服务器设置 -> 启用。如果开启身份验证，在系统设置中填写相同密码。密码会以明文保存在本机配置文件中。
    ```
 2. 启用回放缓存：
    ```
@@ -29,7 +29,7 @@
 
 ### ③ 启动切片脚本
 
-双击 `main` 文件夹下的 `main.exe`，填写游戏名称，修改视频文件夹（剪辑成片输出的位置） ，点击启动，开启脚本。
+双击 `main` 文件夹下的 `main.exe`，然后单击 Windows 通知区域的 M 图标打开管理页面。在启动设置中填写玩家名称并选择视频目录，回到首页启动自动剪辑。关闭浏览器不影响任务，右键托盘图标选择退出程序才会结束进程。可以收藏管理页面，端口变化时从托盘重新打开。本地 API 无需令牌，本机其他进程也可以访问。
 
 关于其他设置，可以在下文的的配置文件说明中找到更详细的解释。
 
@@ -37,7 +37,7 @@
 
 ### ④ 备注
 
-- 如果启用了上传功能，脚本会让你登录一个bilibili账号，这个账号是你用于上传视频的账号，推荐**扫码登录**。
+- **哔哩哔哩登录** 在系统设置或投稿历史中点击「扫码登录」，使用哔哩哔哩 App 扫码并在手机上确认。开启自动投稿后，如果没有凭据或登录状态失效，启动剪辑时会自动提示扫码。
 
 - 如果遇到了任何bug，请尽量详细地描述复现这个bug的流程，如果能提供日志是更好的
 
@@ -49,7 +49,7 @@
 #### ① OBS 配置
 1. OBS 中开启WebSocket服务器
    ```
-   OBS菜单栏 -> 工具 -> WebSocket服务器设置 -> 启用，身份验证关闭
+   OBS菜单栏 -> 工具 -> WebSocket服务器设置 -> 启用。如果开启身份验证，在系统设置中填写相同密码。密码会以明文保存在本机配置文件中。
    ```
 2. 启用回放缓存：
    ```
@@ -60,17 +60,16 @@
 
 #### ②安装相关依赖
 - 双击 `./src/install-requirements.bat` ，脚本会自动安装python包
+- 安装 Rust stable（MSVC）和 Visual Studio C++ 生成工具，在项目根目录运行 `python tools/uploader/build_extension.py`，基于 biliup v1.3.8 构建 `src/mcsr_uploader.pyd`。
+
 - 在 `src` 同目录下，需要包含一个 `assets` 文件夹，其中的内容包含：
 
 ```
 assets
-├───biliup
-│─────  biliup.exe
-│
 └───ffmpeg
     ├── bin
     │─────  ffmpeg.exe
-    │─────  ffplay.exe
+    │─────  配套 DLL
     └─────  ffprobe.exe
 ```
 
@@ -156,7 +155,7 @@ assets
 | `host`                           | String  | OBS websocket 主机地址                                                       |
 | `port`                           | Number  | OBS websocket 端口                                                         |
 | `auto_start`                     | Boolean | 是否自动启动脚本                                                                 |
-| `use_cover`                      | Boolean | 是否生成视频封面                                                                 |
+| `use_cover`                      | Boolean | 保存回放后截取 OBS 当前输出场景作为封面底图。截图失败时继续剪辑和投稿，不上传自定义封面。 |
 | `use_description`                | Boolean | 是否生成视频简介                                                                 |
 | `use_upload`                     | Boolean | 是否启用上传至哔哩哔哩                                                              |
 | `use_rsg_pb`                     | Boolean | 是否启用rsg_pb检测功能                                                           |
@@ -205,33 +204,29 @@ assets
 ### 3. 目录结构
 项目启动后。会在目录中产生
 - `logs/` ，用于脚本输出日志文件
-- `rsg/` ，存储所有 1.16 any% 速通视频。视频会根据日期进行分类。`world[<世界ID>].mp4`
-- `ranked/` ，存储所有 ranked 速通比赛视频。视频会根据日期进行分类。`match[<比赛ID>].mp4`
-- `death_clip/` ，用于存储所有死亡切片。视频会根据日期进行分类。产生`match[<比赛ID>]<时间节点>.mp4`文件。同时同目录下还会产生`filelist.txt`文件，这是用于合并所有切片用到的文件。
+- `rsg/` ，存储所有 1.16 any% 速通视频。视频按 ID 分目录保存。`video.mp4`
+- `ranked/` ，存储所有 ranked 速通比赛视频。视频按 ID 分目录保存。`video.mp4`
+- `death_clip/` ，用于存储所有死亡切片。视频按日期保存。产生`match[<比赛ID>]<时间节点>.mp4`文件。日期目录下还会产生`filelist.txt`文件，这是用于合并所有切片用到的文件。
 - `up_history.json`上传记录
 ```
 工作目录/
 ├── logs/                  # 日志文件夹
 │   └── mcsr_auto_clip_YYYYMMDD.log
 ├── rsg/                   # 视频存储
-│   └── YYYYMMDD/          # 按日期分类
-│       ├── world[<世界ID>].mp4  
-│       ├── bg[<世界ID>].webp 
-│       ├── cover[<世界ID>].jpg 
-│       ├── cover[<世界ID>].html 
-│       ├── desc[<世界ID>].txt 
-│       └── title[<世界ID>].txt 
+│   └── <世界ID>/
+│       ├── video.mp4
+│       ├── bg.jpg
+│       ├── cover.jpg
+│       └── info.json
 ├── ranked/                # 视频存储
-│   └── YYYYMMDD/          # 按日期分类
-│       ├── match[<比赛ID>].mp4  
-│       ├── bg[<比赛ID>].webp 
-│       ├── cover[<比赛ID>].jpg 
-│       ├── cover[<比赛ID>].html 
-│       ├── desc[<比赛ID>].txt 
-│       └── title[<比赛ID>].txt 
+│   └── <比赛ID>/
+│       ├── video.mp4
+│       ├── bg.jpg
+│       ├── cover.jpg
+│       └── info.json
 ├── death_clip/            # 死亡切片
 │   └── YYYYMMDD/          # 按日期分类
-│       ├── match[<比赛ID>]<时间节点>.mp4  
+│       ├── match[<比赛ID>]<时间节点>.mp4
 │       ├── concat.bat     # 用于视频合并的脚本
 │       └── filelist.txt   # 视频列表，用于快速合并视频
 └── up_history.json        # 上传记录

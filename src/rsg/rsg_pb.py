@@ -1,42 +1,43 @@
 import json
-import time
 import threading
-from typing import Optional
-from PyQt6.QtCore import QObject, pyqtSignal
+import time
+from concurrent.futures import Future
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+import signals
 import util
-from rsg.paceman_service import Event, LiveRunData, EventIdType
-from bilibili_uploader import BiliUploader
-from config import config, config_dir
+from config import config_dir
 from logger import setup_logger
+from rsg.paceman_service import Event, EventIdType, LiveRunData
 
 logger = setup_logger(__name__)
 
 
-class RsgPbSignalHub(QObject):
-    rsg_pb_signal = pyqtSignal()
-
-rsg_pb_signal_hub = RsgPbSignalHub()
-
+IGT_LIMIT_MS = 3_600_000
 RSG_PB_EVENT_ID = frozenset({"rsg.first_portal", "rsg.enter_stronghold", "rsg.enter_end", "rsg.credits"})
 
-class Record(BaseModel):
-    id: int = 0
-    igt: int = 0
-    bvid: Optional[str] = None
-    time: int = 0
 
-class RecordJsonSerilize(json.JSONEncoder):
-    def default(self, o):
-        if isinstance(o, Record):
-            return Record.model_dump(o, mode='json')
-        else:
-            return json.JSONEncoder.default(self, o)  #如果不是上述类型，就按照json默认序列化方式操作
+class Record(BaseModel, validate_assignment=True):
+    id: int = 0
+    igt: int = Field(default=0, ge=0, lt=3_600_000)
+    bvid: str | None = Field(default=None, pattern=r"^BV[A-Za-z0-9]{10}$")
+    time: int = Field(default=0, ge=0, le=253402300799)
+
+    def edited(self, **changes) -> "Record":
+        if "id" in changes:
+            raise ValueError("Cannot modify ID")
+        if changes.get("igt") and not self.time:
+            changes.setdefault("time", int(time.time()))
+        item = Record.model_validate(self.model_dump() | changes, strict=True, extra="forbid")
+        if item.bvid and not item.igt:
+            raise ValueError("IGT")
+        return item
+
 
 class RsgPb:
     def __init__(self):
+        self.lock = threading.RLock()
         self.pb_info: dict[EventIdType, Record] = {
             EventIdType.FIRST_PORTAL: Record(),
             EventIdType.ENTER_STRONGHOLD: Record(),
@@ -65,49 +66,67 @@ class RsgPb:
         if self.pb_info.get(event.eventId) is None:
             return False
 
-        return event.igt < self.pb_info[event.eventId].igt
+        return 0 < event.igt < IGT_LIMIT_MS and (not self.pb_info[event.eventId].igt or event.igt < self.pb_info[event.eventId].igt)
 
-    def write_back(self):
-        with open(self.pb_file_path, "w", encoding="utf8") as pb_file:
-            json.dump(self.pb_info, pb_file, indent=4, cls=RecordJsonSerilize)
+    def _save(self, records: dict[EventIdType, Record]):
+        temp = self.pb_file_path.with_suffix(".tmp")
+        with temp.open("w", encoding="utf8") as pb_file:
+            json.dump({key: item.model_dump() for key, item in records.items()}, pb_file, indent=4)
+        temp.replace(self.pb_file_path)
+        self.pb_info = records
 
+    def update_record(self, key: EventIdType, **changes):
+        with self.lock:
+            record = self.pb_info[key].edited(**changes)
+            self._save({**self.pb_info, key: record})
+        signals.pb_updated.send()
 
-    def check_for_pb(self, bili_uploader: BiliUploader, live_run: LiveRunData):
-        UPLOAD_TIMEOUT = 600
-        pb_events = [event for event in live_run.eventList if self.is_pb(event)]
+    def reset_records(self):
+        with self.lock:
+            self._save({key: Record() for key in self.pb_info})
+        signals.pb_updated.send()
 
-        if not pb_events:
-            logger.info(f"Live run {live_run.id} is not PB for any events.")
+    def check_for_pb(self, live_run: LiveRunData, upload: Future | None = None):
+        updated = {}
+        with self.lock:
+            now = int(time.time())
+            for event in live_run.eventList:
+                if self.is_pb(event):
+                    record = Record(id=live_run.id, igt=event.igt, time=now)
+                    self.pb_info[event.eventId] = record
+                    updated[event.eventId] = record
+
+            if not updated:
+                logger.info("Live run %s is not PB for any events.", live_run.id)
+                return
+            self._save(self.pb_info)
+
+        signals.pb_updated.send(data=", ".join(map(str, updated)))
+        if upload is None:
             return
 
-        def get_bvid() -> str | None:
-            if not config.use_upload:
-                logger.info("Upload feature disabled. The new PB record will not contain video link.")
-                return None
+        def on_uploaded(future: Future):
+            if future.cancelled():
+                return
+            try:
+                bvid = future.result()
+            except Exception:
+                logger.exception("Failed to obtain the PB video ID")
+                return
+            if not bvid:
+                return
 
-            if not bili_uploader.rsg_pb_check_event.wait(timeout=UPLOAD_TIMEOUT):
-                logger.warning(f"Upload did not complete within {UPLOAD_TIMEOUT}s. "
-                               f"The new PB record will not contain video link.")
-                return None
+            with self.lock:
+                # Only mutate records created by this run, even if a newer PB replaced them.
+                for record in updated.values():
+                    record.bvid = bvid
+                self._save(self.pb_info)
 
-            return bili_uploader.get_latest_upload_history().bvid
+        upload.add_done_callback(on_uploaded)
 
-        def job():
-            bvid = get_bvid()
-            now = int(time.time())
-
-            for event in pb_events:
-                self.pb_info[event.eventId] = Record(id=live_run.id, igt=event.igt, bvid=bvid, time=now)
-
-            self.write_back()
-
-            rsg_pb_signal_hub.rsg_pb_signal.emit()
-
-        threading.Thread(
-            target=job,
-            name=f"check_for_pb_{live_run.id}",
-            daemon=True,
-        ).start()
+    def get_records(self) -> dict[EventIdType, dict[str, int | str | None]]:
+        with self.lock:
+            return {key: record.model_dump() for key, record in self.pb_info.items()}
 
     def get_pb_summary(self):
         """获取PB摘要信息(用于显示)"""

@@ -5,10 +5,7 @@ from string import Template
 from ffmpeg_service import ffmpeg_service
 from dataclasses import asdict
 from config import VERSION
-from PyQt6.QtCore import QCoreApplication
-from logger import setup_logger
-
-logger = setup_logger(__name__)
+from translator import translate
 
 
 class BaseDescriptionGenerator(ABC):
@@ -16,7 +13,7 @@ class BaseDescriptionGenerator(ABC):
         self.video_path = video_path
 
         self.base_desc_template = Template(inspect.cleandoc(
-            QCoreApplication.translate("BaseDescriptionGenerator", """
+            translate("BaseDescriptionGenerator", """
             $sub_template
             
             ■ Upload Conditions
@@ -60,20 +57,11 @@ class BaseDescriptionGenerator(ABC):
     def generate_sub_template(self) -> str:
         pass
 
-    @abstractmethod
-    def get_desc_path(self) -> Path:
-        pass
-
     def generate(self) -> str:
-        desc = self.base_desc_template.safe_substitute(
+        return self.base_desc_template.safe_substitute(
             sub_template=self.generate_sub_template(),
             upload_reason=self.generate_upload_reason(),
             about_info=self.generate_about_info(),
             video_info=self.generate_video_info(),
             repository_info=self.generate_repository_info()
         )
-        desc_path = self.get_desc_path()
-        desc_path.write_text(desc)
-        logger.debug(f"Description has been written to: {desc_path}")
-        return desc
-

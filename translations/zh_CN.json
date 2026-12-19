@@ -1,0 +1,191 @@
+{
+  "BaseDescriptionGenerator": {
+    "$sub_template\n            \n            ■ Upload Conditions\n            $upload_reason\n                        \n            ■ Links\n            $about_info\n                        \n            ■ Video Info\n            $video_info\n                        \n            ■ Repository Info\n            $repository_info": "\n            $sub_template\n            \n            ■ 上传条件\n            $upload_reason\n                        \n            ■ 链接\n            $about_info\n                        \n            ■ 视频信息\n            $video_info\n                        \n            ■ 项目信息\n            $repository_info\n                     \n        "
+  },
+  "BastionType": {
+    "Bridge": "桥",
+    "Stables": "猪棚",
+    "Housing": "居住区",
+    "Treasure": "藏宝室"
+  },
+  "BiliupNotConfiguredException": {
+    "Cannot load mcsr_uploader.pyd.": "无法加载投稿扩展 mcsr_uploader.pyd。"
+  },
+  "BiliupLogInError": {
+    "Bilibili login failed": "哔哩哔哩登录失败"
+  },
+  "BiliupUploadError": {
+    "Bilibili upload failed": "哔哩哔哩投稿失败"
+  },
+  "EventIdType": {
+    "Enter Nether": "进下界",
+    "Enter Bastion": "进猪堡",
+    "Enter Fortress": "进地堡",
+    "First Portal": "盲传",
+    "Second Portal": "第二个门",
+    "Enter Stronghold": "隔墙有眼",
+    "Enter End": "进末地",
+    "Finish": "结束",
+    "NE": "进下界",
+    "Bas": "猪堡",
+    "Fort": "地堡",
+    "Blind": "盲传",
+    "SH": "要塞",
+    "EE": "末地"
+  },
+  "FfmpegNotConfiguredException": {
+    "ffmpeg/ffprobe not found. Please ensure FFmpeg is installed.(Download: https://github.com/BtbN/FFmpeg-Builds/releases)": "ffmpeg/ffmprobe未找到。请确保ffmpeg已经安装。(Download: https://github.com/BtbN/FFmpeg-Builds/releases)"
+  },
+  "GameConfigPanel": {
+    "Minecraft Nickname:": "Minecraft游戏名： ",
+    "Please enter your minecraft nickname...": "请输入你的Minecraft游戏名……",
+    "Open Folder": "打开文件夹",
+    "Select Folder": "选择文件夹",
+    "RANKED": "排位赛",
+    "RSG": "随机种",
+    "Death Clip": "死亡切片",
+    "Clean Raw File": "清理源文件",
+    "Start": "启动",
+    "Stop": "停止",
+    "Video Folder": "视频文件夹",
+    "None": "空",
+    "Warning": "警告",
+    "Please select a valid folder.": "请选择一个有效的文件夹。",
+    "Error": "错误",
+    "Failed to open the folder.": "选择文件夹失败。",
+    "Please enter a valid nickname.": "请输入一个有效的游戏昵称。",
+    "Failed to start": "启动失败",
+    "mcsr auto clip is running": "mcsr auto clip切片脚本正在运行中",
+    "Started successfully": "启动成功",
+    "Errors during launching": "启动时出现错误",
+    "Failed to stop": "停止失败",
+    "mcsr auto clip has been stopped": "mcsr auto clip切片脚本已经停止运行",
+    "Stopped successfully": "停止成功",
+    "Errors during stopping": "停止时出现错误"
+  },
+  "MainWindow": {
+    "Home": "主页",
+    "Launch Settings": "启动设置",
+    "System Settings": "系统设置",
+    "Time Settings": "时间设置",
+    "RSG PB Settings": "随机种速通PB设置",
+    "Logs": "日志",
+    "Welcome to MCSR AUTO CLIP": "欢迎使用MCSR AUTO CLIP",
+    "Author: Cmeans": "作者：Cmeans",
+    "Status: Running": "状态：运行中",
+    "Status: Stopped": "状态：已停止",
+    "Error": "错误"
+  },
+  "MatchType": {
+    "Casual Match": "休闲模式",
+    "Ranked Match": "排位模式",
+    "Private Room Match": "私人房间",
+    "Event Mode Match": "活动模式"
+  },
+  "OBSConnectionException": {
+    "OBS WebSocket connection failed! Please check if the hostname and port are configured correctly.": "OBS WebSocket连接失败！请检查主机名和端口号是否配置正确。"
+  },
+  "OBSReplayNotEnableError": {
+    "OBS Replay Buffer is not enabled!": "OBS回放缓存未启用！"
+  },
+  "PBRecordPanel": {
+    "Blind": "盲传",
+    "Stronghold": "隔墙有眼",
+    "Enter End": "进末地",
+    "Finish": "结束",
+    "Record Date": "纪录日期",
+    "IGT": "游戏内时间",
+    "Video Link": "视频链接",
+    "Please enter your video link": "请输入你的视频链接",
+    "Reset": "恢复默认",
+    "Reset To Default": "恢复默认",
+    "Are you sure to clear all PB records?": "你确定清除所有的PB纪录吗？",
+    "Success": "成功",
+    "All PB records has been cleared.": "所有PB纪录已清除。",
+    "PB record has been successfully saved.": "PB纪录已被成功保存。",
+    "IGT not valid": "游戏内时间无效"
+  },
+  "RSGDescriptionGenerator": {
+    "■ Timelines\n            $timelines_info\n\n            ■ PB Info\n            $pb_info": "                    \n            ■ 时间线\n            $timelines_info\n\n            ■ PB信息\n            $pb_info\n\n        "
+  },
+  "RankedDescriptionGenerator": {
+    "■ Timelines\n            $timelines_info\n            \n            ■ Match Details\n            $match_info\n            \n            ■ Player Info\n            $user_info": "\n            ■ 时间线\n            $timelines_info\n            \n            ■ 比赛详情\n            $match_info\n            \n            ■ 玩家信息\n            $user_info\n\n            "
+  },
+  "SeedType": {
+    "Buried Treasure": "宝藏",
+    "Shipwreck": "沉船",
+    "Village": "村庄",
+    "Desert Temple": "神殿",
+    "Ruined Portal": "废门"
+  },
+  "SystemConfigPanel": {
+    "OBS Host:": "OBS主机名： ",
+    "OBS Port:": "OBS端口号： ",
+    "RANKED Video Extra Seconds:": "排位赛视频额外秒数： ",
+    "RSG Video Extra Seconds:": "随机种视频额外秒数： ",
+    "Seconds waiting for \\seed:": "等待\\seed秒数： ",
+    "Death Clip Duration:": "死亡切片时长： ",
+    "Death Clip Ahead Seconds:": "死亡切片提前秒数： ",
+    "Auto Launch": "自动启动",
+    "Use Generated Cover": "使用生成的封面",
+    "Use Generated Description": "使用生成的简介",
+    "Bilibili Upload": "哔哩哔哩上传",
+    "Use Rsg PB": "启用随机种PB功能",
+    "Reset": "恢复默认",
+    "Are you sure to reset the system settings to default?": "你确定吧所有系统设置恢复为默认吗？",
+    "Success": "成功",
+    "The system settings has been reset to default": "系统设置已经恢复为默认",
+    "Warning": "警告",
+    "OBS host cannot be empty": "OBS主机名不能为空",
+    "The Configuration has been saved": "设置已保存"
+  },
+  "TimeConfigPanel": {
+    "MODE": "模式",
+    "Clip Setting": "切片设置",
+    "Upload Setting": "上传设置",
+    "RANKED": "排位赛",
+    "Max Time": "最大时长",
+    "Seed Type": "种子类型",
+    "Bastion Type": "猪堡类型",
+    "Reset": "恢复默认",
+    "Are you sure to reset the time settings to default?": "你确定把所有的时间设置恢复默认吗？",
+    "Success": "成功",
+    "The system settings has been reset to default": "时间设置已恢复默认",
+    "The Configuration has been saved": "设置已保存"
+  },
+  "TimelineType": {
+    "Nether": "下界",
+    "Bastion": "猪堡",
+    "Fortress": "下界要塞",
+    "Blind": "盲传",
+    "Stronghold": "隔墙有眼",
+    "End": "末地",
+    "Dragon Kill": "屠龙"
+  },
+  "main": {
+    "MCSR AUTO CLIP Running Error": "MCSR AUTO CLIP 运行错误",
+    "Program is already running. Do not start it again.": "程序已在运行中。请不要重复启动。"
+  },
+  "Desktop": {
+    "Open dashboard": "打开管理页面",
+    "Start": "启动自动剪辑",
+    "Stop": "停止自动剪辑",
+    "Videos": "打开视频目录",
+    "Logs": "打开日志目录",
+    "Notifications": "启用消息通知",
+    "Exit": "退出程序",
+    "Running": "正在运行",
+    "Stopped": "未启动",
+    "Starting": "正在启动",
+    "Stopping": "正在停止",
+    "Error": "异常",
+    "Upload complete": "投稿成功",
+    "Upload failed": "投稿失败",
+    "Clip complete": "剪辑完成",
+    "Clip failed": "剪辑失败",
+    "New PB": "新的个人最佳成绩",
+    "OBS disconnected": "OBS 连接已断开",
+    "Tasks are running. Yes: wait and exit. No: force exit. Cancel: keep running.": "有任务正在执行。\n是：等待完成后退出\n否：立即退出，可能中断任务\n取消：继续运行",
+    "Service error": "服务异常"
+  }
+}

@@ -1,22 +1,18 @@
-import os
-import shutil
-import subprocess
-import time
-
 from pydantic import BaseModel, Field
 import json
 from pathlib import Path
-import re
-from datetime import  datetime
+from datetime import datetime
 import threading
+from concurrent.futures import Future
 from typing import Optional, Literal
 from dataclasses import dataclass
 
-from gui.status_notifier import status_notifier
+import signals
+from task_manager import task_manager
 import util
 from config import config
 from logger import setup_logger
-from my_exceptions import BiliupNotConfiguredException, BiliupLogInError, BiliupUploadError
+from my_exceptions import BiliupNotConfiguredException, BiliupUploadError
 
 
 
@@ -35,8 +31,15 @@ class UploadInfo:
     video_path: Path
 
 
+def load_extension():
+    try:
+        import mcsr_uploader
+    except ImportError as exc:
+        raise BiliupNotConfiguredException() from exc
+    return mcsr_uploader
+
+
 class BiliUploader:
-    BILIUP_PATH = config.assets_dir / "biliup" / "biliup.exe"
 
     class UploadHistoryInfo(BaseModel):
         id_: int = Field(alias='id')
@@ -46,75 +49,26 @@ class BiliUploader:
         title: str
         upload_time: str
 
-    def __init__(self):
+    def __init__(self, directory=None):
         self._lock = threading.Lock()
+        directory = directory or config.base_dir
+        self.reload(directory, self.read_history(directory))
 
-        self.rsg_pb_check_event = threading.Event()
+    @classmethod
+    def read_history(cls, directory: Path):
+        path = directory / "up_history.json"
+        if not path.exists():
+            return []
+        with path.open(encoding="utf8") as source:
+            entries = json.load(source)
+        if not isinstance(entries, list):
+            raise ValueError("Invalid upload history")
+        return [cls.UploadHistoryInfo.model_validate(entry) for entry in entries]
 
-        self._upload_history_list: list[BiliUploader.UploadHistoryInfo] = []
-        self._up_history_path: Path = config.base_dir / "up_history.json"
-        if self._up_history_path.exists():
-            with open(self._up_history_path, "r", encoding="utf8") as up_history_file:
-                self._upload_history_list = [BiliUploader.UploadHistoryInfo(**up_history) for up_history in json.load(up_history_file)]
-
-
-    def check(self):
-        if shutil.which(BiliUploader.BILIUP_PATH) is None:
-            raise BiliupNotConfiguredException()
-
-
-        if not (config.base_dir / "cookies.json").exists():
-            qrcode_path = config.base_dir / 'qrcode.png'
-            qrcode_path.unlink(missing_ok=True)
-            logger.debug(f"Cleaned up {qrcode_path}")
-            logger.warning("biliup is not logged in. Please log in with the account you want to use for uploads. "
-                           "Scanning the QR code is recommended!")
-            cmd = [str(BiliUploader.BILIUP_PATH), "login"]
-            logger.debug(f"Running command: {' '.join(cmd)}")
-            try:
-                stop_assist = False
-                def assist():
-                    logger.debug("Entering assist() thread")
-                    start_time = time.time()
-                    while not qrcode_path.exists():
-                        if stop_assist or time.time() - start_time > 300:
-                            logger.debug("Exiting assist() thread (Timeout/Stopped)")
-                            return
-                        time.sleep(0.5)
-
-                    os.startfile(qrcode_path)
-
-                    while not (config.base_dir / "cookies.json").exists():
-                        if stop_assist or time.time() - start_time > 300:
-                            logger.debug("Exiting assist() thread (Timeout/Stopped)")
-                            return
-                        time.sleep(0.5)
-                    logger.debug("Exiting assist() thread (Login successful)")
-                thread = threading.Thread(
-                    target=assist,
-                    args=(),
-                    daemon=True
-                )
-                thread.start()
-                subprocess.run(cmd, check=True, cwd=config.base_dir, creationflags=subprocess.CREATE_NEW_CONSOLE)
-            except subprocess.CalledProcessError as e:
-                stop_assist = True
-                raise BiliupLogInError(e.returncode, e.stderr)
-
-        logger.info("BiliUploader check passed!")
-
-    @staticmethod
-    def _parse_aid_bvid(log) -> (str, str):
-        aid_pattern = r'"aid": Number\((\d+)\)'
-        bvid_pattern = r'"bvid": String\("([^"]+)"\)'
-
-        aid_match = re.search(aid_pattern, log)
-        bvid_match = re.search(bvid_pattern, log)
-
-        aid = aid_match.group(1) if aid_match else None
-        bvid = bvid_match.group(1) if bvid_match else None
-        return aid, bvid
-
+    def reload(self, directory: Path, history: list[UploadHistoryInfo]):
+        with self._lock:
+            self._up_history_path = directory / "up_history.json"
+            self._upload_history_list = history
 
     def _write_back(self):
         with open(self._up_history_path, "w", encoding="utf8") as up_history_file:
@@ -124,30 +78,20 @@ class BiliUploader:
 
 
     def _upload_task(self, video_info: UploadInfo):
-        cmd = [
-            str(BiliUploader.BILIUP_PATH), "upload",
-            "--copyright", "1",
-            "--tid", "17",
-            *(["--cover", str(video_info.cover_path)] if config.use_cover else []),
-            "--title", video_info.video_title,
-            "--desc", video_info.video_desc,
-            "--tag", ",".join(video_info.video_tags),
-            str(video_info.video_path),
-        ]
         logger.info(f"Uploading: {video_info.video_title}")
-        status_notifier.message_signal.emit(f"Uploading: {video_info.video_title}", 600000)
-        logger.debug(f"Running command: {' '.join(cmd)}")
+        uploader = load_extension()
         try:
-            result = subprocess.run(cmd, check=True, capture_output=True, text=True,
-                                    encoding="utf-8", cwd=config.base_dir,
-                                    creationflags=subprocess.CREATE_NO_WINDOW)
-        except subprocess.CalledProcessError as e:
-            logger.warning(f"File upload failed! Exit code: {e.returncode}\nstderr: {e.stderr}")
-            raise BiliupUploadError(e.returncode, e.stderr)
-        logger.debug(f"biliup stdout: {result.stdout}")
-        aid, bvid = BiliUploader._parse_aid_bvid(result.stdout)
+            aid, bvid = uploader.upload(
+                cookies=config.base_dir / "cookies.json",
+                video=video_info.video_path,
+                title=video_info.video_title,
+                desc=video_info.video_desc,
+                tag=",".join(video_info.video_tags),
+                cover=video_info.cover_path if config.use_cover else None,
+            )
+        except Exception as exc:
+            raise BiliupUploadError(str(exc)) from exc
         logger.info(f"Video '{video_info.video_title}' successfully uploaded to {bvid}")
-        status_notifier.message_signal.emit(f"Video '{video_info.video_title}' successfully uploaded to {bvid}", 30000)
 
         with self._lock:
             self._upload_history_list.append(
@@ -161,17 +105,34 @@ class BiliUploader:
                 )
             )
             self._write_back()
-        self.rsg_pb_check_event.set()
+        signals.upload_completed.send(data=f"{video_info.video_title} | {bvid}")
+
+        return bvid
+
+    def history(self):
+        with self._lock:
+            return [item.model_dump(by_alias=True) for item in reversed(self._upload_history_list)]
+
+    def _upload_worker(self, info, result):
+        with task_manager.track_task("upload"):
+            try:
+                result.set_result(self._upload_task(info))
+            except Exception:
+                result.set_result(None)
+                logger.exception("Upload failed")
+                signals.upload_failed.send(data=str(info.video_title))
+
 
     def upload(self, video_info: UploadInfo):
-        self.rsg_pb_check_event.clear()
+        result = Future()
         thread = threading.Thread(
-            target=self._upload_task,
-            args=(video_info,),
+            target=self._upload_worker,
+            args=(video_info, result),
             name=f"Upload-{video_info.video_title}",
             daemon=True
         )
         thread.start()
+        return result
 
     def get_upload_history_by_id(self, id_: int) -> Optional[UploadHistoryInfo]:
         with self._lock:
@@ -182,5 +143,4 @@ class BiliUploader:
             return self._upload_history_list[-1] if self._upload_history_list else None
 
 
-if __name__ == "__main__":
-    pass
+bili_uploader = BiliUploader()

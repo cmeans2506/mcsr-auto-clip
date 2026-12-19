@@ -12,8 +12,8 @@ logger = setup_logger(__name__)
 class CoverGenerator(BaseCoverGenerator):
     RANKED_ICON_PATH = config.template_dir / "image" / "ranked_icon.png"
     FONT_PATH = config.template_dir / "fonts" / "mc.ttf"
-    def __init__(self, video_path: Path, match_info: MatchInfo):
-        super().__init__(video_path=video_path)
+    def __init__(self, bg_path: Path, match_info: MatchInfo):
+        super().__init__(bg_path=bg_path)
         self.match_info = match_info
 
     def get_template_file_path(self) -> Path:
@@ -21,17 +21,14 @@ class CoverGenerator(BaseCoverGenerator):
 
     def should_render_html(self) -> bool:
         if len(self.match_info.players) != 2:
-            logger.info(f"Not a 1v1 match. Using {self.get_bg_path()} directly as the cover.")
+            logger.info(f"Not a 1v1 match. Using {self.bg_path} directly as the cover.")
             return False
         return True
-
-    def get_bg_path(self) -> Path:
-        return config.ranked_video_dir / f'bg[{self.match_info.id_}].jpg'
 
     def get_render_data(self) -> dict[str, Any]:
         return {
             'font_path': self.get_base64(self.FONT_PATH),
-            'bg_path': self.get_base64(self.get_bg_path()),
+            'bg_path': self.get_base64(self.bg_path),
             'left_player': self.match_info.get_my_info().model_dump(include={'nickname', 'uuid'}),
             'right_player': self.match_info.get_opponent_info().model_dump(include={'nickname', 'uuid'}),
             'ranked_icon': self.get_base64(self.RANKED_ICON_PATH),
@@ -39,17 +36,11 @@ class CoverGenerator(BaseCoverGenerator):
             'result_time': util.ts_to_str(self.match_info.result.time)
         }
 
-    def get_save_path(self) -> Path:
-        return config.ranked_video_dir / f'cover[{self.match_info.id_}].jpg'
-
-    def get_html_path(self) -> Path:
-        return config.ranked_video_dir / f'cover[{self.match_info.id_}].html'
-
 
 def main():
     ranked_service = RankedService()
     cover_generator = CoverGenerator(
-        video_path=Path(r"D:\视频\ranked\20251226\match[4342206].mp4"),
+        bg_path=config.ranked_video_dir / "4342206" / "bg.jpg",
                          match_info=ranked_service.get_recent_matches()[0])
     cover_generator.generate()
 

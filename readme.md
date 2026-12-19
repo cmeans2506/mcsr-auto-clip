@@ -23,7 +23,7 @@ Download `mcsr auto clip.zip` from the Releases page. Extract it to find the `ma
       * Go to OBS Menu -\> Tools -\> WebSocket Server Settings.
       * Check **Enable WebSocket Server**.
       * Set **Server Port** (default: `4455`).
-      * Disable **Enable Authentication**.
+      * If authentication is enabled, enter the same password in System settings. The local config file stores it in plain text.
 2.  **Enable Replay Buffer:**
       * Go to Settings -\> Output -\> Replay Buffer.
       * Check **Enable Replay Buffer**.
@@ -31,13 +31,13 @@ Download `mcsr auto clip.zip` from the Releases page. Extract it to find the `ma
 
 ### 3\. Launch the Script
 
-Double-click the `main.exe` in the `main` folder. Enter your Minecraft **In-Game Name**, set the **Video Folder** (where final clips will be saved), and click **Start**.
+Run main.exe, then click the M icon in the Windows notification area. In Launch settings, enter your player name and select the video folder. Start clipping from Overview or the tray. Closing the browser leaves the application running. Right-click the icon and choose Exit to quit. You can bookmark the dashboard. If the port changes, reopen it from the tray. The local API requires no token and is accessible to other processes on this computer.
 
 For advanced settings, refer to the `Configuration Guide` below. Good luck with your pace\!
 
 ### 4\. Notes
 
-  * **Uploading:** If the upload feature is enabled, the script will prompt you to log in to Bilibili. **QR Code Login** is recommended.
+  * **Bilibili login** Open System Settings or Upload History and choose Sign in with QR. Scan with the Bilibili app and confirm on your phone. With automatic uploads enabled, starting clipping also prompts for missing or invalid credentials.
   * **Bug Reports:** If you meet bugs, please describe the reproduction steps in detail and provide log files if possible.
 
 -----
@@ -53,17 +53,16 @@ Follow the same steps above.
 #### Dependency Installation
 
   * Double-click `./src/install-requirements.bat` to install necessary Python packages.
+  * Install Rust stable (MSVC) and Visual Studio C++ Build Tools. From the project root run `python tools/uploader/build_extension.py` to build `src/mcsr_uploader.pyd` from biliup v1.3.8.
+
   * Ensure an `assets` folder exists in the same directory as `src` with the following structure:
 
 ```text
 assets
-├───biliup
-│─────  biliup.exe
-│
 └───ffmpeg
     ├── bin
     │─────  ffmpeg.exe
-    │─────  ffplay.exe
+    │─────  shared DLLs
     └─────  ffprobe.exe
 ```
 
@@ -156,7 +155,7 @@ The `config.json` file is located at:
 | `host`                           | String  | OBS WebSocket host address.                                                                                           |
 | `port`                           | Number  | OBS WebSocket port.                                                                                                   |
 | `auto_start`                     | Boolean | Whether to automatically start the script.                                                                            |
-| `use_cover`                      | Boolean | Whether to generate a video cover/thumbnail.                                                                          |
+| `use_cover`                      | Boolean | Capture the current OBS program scene after saving the replay. If capture fails, continue without a custom cover. |
 | `use_description`                | Boolean | Whether to generate a video description.                                                                              |
 | `use_upload`                     | Boolean | Whether to enable video uploading to bilibili.                                                                        |
 | `use_rsg_pb`                     | Boolean | Whether to enable the RSG PB detection feature.                                                                       |
@@ -208,9 +207,9 @@ This file stores your Personal Best information and is located in the `C:\Users\
 After the project starts, the following folders and files will be generated in the working directory:
 
 * **`logs/`**: Stores script output log files.
-* **`rsg/`**: Stores all 1.16 any% speedrun videos, categorized by date. Files are named `world[<World ID>].mp4`.
-* **`ranked/`**: Stores all Ranked speedrun match videos, categorized by date. Files are named `match[<Match ID>].mp4`.
-* **`death_clip/`**: Stores all death clips categorized by date. Files are named `match[<Match ID>]<Timestamp>.mp4`. A `filelist.txt` is generated in the same directory for merging purposes.
+* **`rsg/`**: Stores all 1.16 any% speedrun videos, grouped by ID. Files are named `video.mp4`.
+* **`ranked/`**: Stores all Ranked speedrun match videos, grouped by ID. Files are named `video.mp4`.
+* **`death_clip/`**: Stores all death clips grouped by date. Files are named `match[<Match ID>]<Timestamp>.mp4`. A `filelist.txt` is generated in the date directory for merging purposes.
 * **`up_history.json`**: Upload history record.
 
 #### Visual Structure:
@@ -219,24 +218,20 @@ Working Directory/
 ├── logs/                  # Logs folder
 │   └── mcsr_auto_clip_YYYYMMDD.log
 ├── rsg/                   # RSG video storage
-│   └── YYYYMMDD/          # Categorized by date
-│       ├── world[<World ID>].mp4  
-│       ├── bg[<World ID>].webp 
-│       ├── cover[<World ID>].jpg 
-│       ├── cover[<World ID>].html 
-│       ├── desc[<World ID>].txt 
-│       └── title[<World ID>].txt 
+│   └── <World ID>/
+│       ├── video.mp4
+│       ├── bg.jpg
+│       ├── cover.jpg
+│       └── info.json
 ├── ranked/                # Ranked video storage
-│   └── YYYYMMDD/          # Categorized by date
-│       ├── match[<Match ID>].mp4  
-│       ├── bg[<Match ID>].webp 
-│       ├── cover[<Match ID>].jpg 
-│       ├── cover[<Match ID>].html 
-│       ├── desc[<Match ID>].txt 
-│       └── title[<Match ID>].txt 
+│   └── <Match ID>/
+│       ├── video.mp4
+│       ├── bg.jpg
+│       ├── cover.jpg
+│       └── info.json
 ├── death_clip/            # Death clips
 │   └── YYYYMMDD/          # Categorized by date
-│       ├── match[<Match ID>]<Timestamp>.mp4  
+│       ├── match[<Match ID>]<Timestamp>.mp4
 │       ├── concat.bat     # Script for video merging  
 │       └── filelist.txt   # List used for fast video merging
 └── up_history.json        # Upload history record

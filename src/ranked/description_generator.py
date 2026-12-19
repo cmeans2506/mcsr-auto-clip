@@ -2,7 +2,7 @@ import inspect
 from pathlib import Path
 from datetime import datetime
 from string import Template
-from PyQt6.QtCore import QCoreApplication
+from translator import translate
 
 from config import config
 import util
@@ -20,7 +20,7 @@ class DescriptionGenerator(BaseDescriptionGenerator):
         self._user_data = user_data
 
         self.sub_template = Template(inspect.cleandoc(
-            QCoreApplication.translate("RankedDescriptionGenerator", """
+            translate("RankedDescriptionGenerator", """
             ■ Timelines
             $timelines_info
             
@@ -114,8 +114,8 @@ class DescriptionGenerator(BaseDescriptionGenerator):
     def generate_about_info(self):
         return inspect.cleandoc(f"""
         
-             · visualization：https://mcsrrankedstats.vercel.app/{config.player.name}/{self._match_data.id_}/
-             · api：https://mcsrranked.com/api/matches/{self._match_data.id_}
+             - visualization：https://mcsrrankedstats.vercel.app/{config.player.name}/{self._match_data.id_}/
+             - api：https://mcsrranked.com/api/matches/{self._match_data.id_}
              
         """)
 
@@ -125,9 +125,6 @@ class DescriptionGenerator(BaseDescriptionGenerator):
             match_info=self._generate_match_info(),
             user_info=self._generate_user_info()
         )
-
-    def get_desc_path(self) -> Path:
-        return config.ranked_video_dir / f'desc[{self._match_data.id_}].txt'
 
 
 def main():

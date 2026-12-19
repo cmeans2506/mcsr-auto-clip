@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime
 import time
 from string import Template
-from PyQt6.QtCore import QCoreApplication
+from translator import translate
 
 from base.base_description_generator import BaseDescriptionGenerator
 from config import config
@@ -18,11 +18,10 @@ logger = setup_logger(__name__)
 class DescriptionGenerator(BaseDescriptionGenerator):
     def __init__(self, live_run: LiveRunData, video_path: Path, rsg_pb: RsgPb):
         self._live_run = live_run
-        self._video_path = video_path
         self.rsg_pb = rsg_pb
         super().__init__(video_path=video_path)
         self.sub_template = Template(inspect.cleandoc(
-            QCoreApplication.translate("RSGDescriptionGenerator", """                    
+            translate("RSGDescriptionGenerator", """
             ■ Timelines
             $timelines_info
 
@@ -46,13 +45,15 @@ class DescriptionGenerator(BaseDescriptionGenerator):
         if not config.use_rsg_pb:
             return None
         def get_pb_str(key: EventIdType):
-            if not self.rsg_pb.pb_info[key].igt:
+            record = self.rsg_pb.pb_info[key]
+            if not record.igt:
                 return ""
-            pb_time = datetime.fromtimestamp(self.rsg_pb.pb_info[key].time).strftime("%Y-%m-%d")
-            pb_str = (f"·{key.label}\t{util.ts_to_str(self.rsg_pb.pb_info[key].igt)}"
+            pb_time = datetime.fromtimestamp(record.time).strftime("%Y-%m-%d")
+            pb_str = (f"-{key.label}\t{util.ts_to_str(record.igt)}"
                       f" | {pb_time}"
-                      f" | {int((time.time() - self.rsg_pb.pb_info[key].time) / (60 * 60 * 24))} days ago"
-                      f" | link: {self.rsg_pb.pb_info[key].bvid}")
+                      f" | {int((time.time() - record.time) / (60 * 60 * 24))} days ago")
+            if record.bvid:
+                pb_str += f" | link: {record.bvid}"
             return pb_str
 
         return "\n".join(list(filter(None, map(get_pb_str, self.rsg_pb.pb_info))))
@@ -89,8 +90,8 @@ class DescriptionGenerator(BaseDescriptionGenerator):
     def generate_about_info(self):
         return inspect.cleandoc(f"""
 
-            · paceman：https://paceman.gg/stats/run/{self._live_run.id}/
-            · api：https://paceman.gg/stats/api/getWorld/?worldId={self._live_run.id}
+            - paceman：https://paceman.gg/stats/run/{self._live_run.id}/
+            - api：https://paceman.gg/stats/api/getWorld/?worldId={self._live_run.id}
 
         """)
 
@@ -99,9 +100,6 @@ class DescriptionGenerator(BaseDescriptionGenerator):
             timelines_info=self._generate_timelines_info(),
             pb_info=self._generate_pb_info() or "None",
         )
-
-    def get_desc_path(self) -> Path:
-        return config.rsg_video_dir / f'desc[{self._live_run.id}].txt'
 
 
 if __name__ == '__main__':

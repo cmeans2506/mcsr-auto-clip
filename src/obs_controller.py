@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 from typing import Callable, Optional
 import obswebsocket
@@ -12,16 +13,19 @@ logger = setup_logger(__name__)
 setup_logger('obswebsocket', logging.WARNING)
 
 class OBSController:
-    def __init__(self, host: str, port: int, on_disconnect: Callable[[obswebsocket.obsws], None]):
-        self._host = host
-        self._port = port
-
-        self._ws = obswebsocket.obsws(host, port, on_disconnect=on_disconnect)
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        password: str,
+        on_disconnect: Callable[[obswebsocket.obsws], None],
+    ):
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        self._ws = obswebsocket.obsws(host, port, password=password, on_disconnect=on_disconnect)
 
         self.replay_path: Path = Path()
         self.replay_buffer_saved_event = threading.Event()
-
-        # self.start()
 
         self._ws.register(self.on_replay_saved, obswebsocket.events.ReplayBufferSaved)
 
@@ -39,7 +43,10 @@ class OBSController:
 
     def stop(self):
         if self._ws.ws:
-            self._ws.disconnect()
+            if self._ws.thread_recv is None:
+                self._ws.ws.close()
+            else:
+                self._ws.disconnect()
 
 
     def on_replay_saved(self, message):
@@ -63,6 +70,31 @@ class OBSController:
         # # 注销事件监听
         # self._ws.unregister(self.on_replay_saved, obswebsocket.events.ReplayBufferSaved)
 
+
+    def capture_cover(self, save_path: Path) -> Optional[Path]:
+        """Save the OBS program scene as JPEG and return its path on success."""
+        try:
+            scene = self._ws.call(obswebsocket.requests.GetCurrentProgramScene())
+            name = scene.datain.get("currentProgramSceneName") or scene.datain.get("sceneName")
+            if not name:
+                raise ValueError("Missing OBS program scene")
+            response = self._ws.call(obswebsocket.requests.GetSourceScreenshot(
+                sourceName=name, imageFormat="jpg", imageCompressionQuality=95,
+            ))
+            data = response.datain["imageData"].split(",", 1)[-1]
+            image = base64.b64decode(data, validate=True)
+            if not image.startswith(b"\xff\xd8") or not image.endswith(b"\xff\xd9"):
+                raise ValueError("Invalid OBS JPEG")
+        except Exception as exc:
+            logger.warning("OBS screenshot failed (%s), continuing without a cover", type(exc).__name__)
+            return None
+
+        try:
+            save_path.write_bytes(image)
+        except OSError as exc:
+            logger.warning("Cannot save OBS background to %s: %s", save_path, exc)
+            return None
+        return save_path
 
     def check_replay_status(self) -> None:
         replay_status = self._ws.call(obswebsocket.requests.GetReplayBufferStatus())

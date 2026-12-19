@@ -1,43 +1,41 @@
 # -*- mode: python ; coding: utf-8 -*-
+from importlib.metadata import distribution
 from pathlib import Path
 
+
+extension = Path(SPECPATH) / "mcsr_uploader.pyd"
+if not extension.is_file():
+    raise FileNotFoundError("Run python tools/uploader/build_extension.py before packaging")
+
+licenses = [
+    (str(item.locate()), f"licenses/{package}")
+    for package in ("blinker", "pystray", "Pillow", "six", "tendo")
+    for item in distribution(package).files
+    if item.name in {"LICENSE.txt", "LICENSE", "COPYING", "COPYING.LGPL"}
+]
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[('../scripts', 'scripts'), ('../templates', 'templates'), ('../assets', 'assets'), ('../translations', 'translations')],
-    hiddenimports=[],
+    datas=licenses + [('../tools/uploader/LICENSE-biliup.txt', 'licenses'), ('../scripts', 'scripts'), ('../templates', 'templates'), ('../assets', 'assets'), ('../translations/*.json', 'translations'), ('../webui', 'webui')],
+    hiddenimports=['pystray._win32'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['PyQt6', 'playwright'],
     noarchive=False,
     optimize=0,
 )
 # FFmpeg runs in a subprocess and loads its DLLs beside ffmpeg.exe.
 ffmpeg_dir = (Path(SPECPATH).parent / 'assets/ffmpeg/bin').resolve()
-qt_exclusions = {
-    'bin/opengl32sw.dll',
-    'bin/qt6pdf.dll',
-    'plugins/imageformats/qpdf.dll',
-    'plugins/imageformats/qicns.dll',
-    'plugins/imageformats/qtga.dll',
-    'plugins/imageformats/qtiff.dll',
-    'plugins/imageformats/qwbmp.dll',
-    'plugins/platforms/qminimal.dll',
-    'plugins/platforms/qoffscreen.dll',
-}
-
-
 def keep_entry(entry):
     dest, source, _ = entry
     path = Path(dest).as_posix().lower()
+    if path.startswith("assets/biliup/"):
+        return False
     if '/' not in path and path.endswith('.dll') and Path(source).resolve().parent == ffmpeg_dir:
         return False
-    if path.startswith('pyqt6/qt6/'):
-        relative = path.removeprefix('pyqt6/qt6/')
-        return not relative.startswith('translations/') and relative not in qt_exclusions
     return True
 
 
@@ -51,6 +49,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name='main',
+    icon='../webui/running.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

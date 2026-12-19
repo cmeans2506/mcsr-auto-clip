@@ -1,5 +1,5 @@
 from enum import Enum, StrEnum
-from PyQt6.QtCore import QCoreApplication
+from translator import translate
 
 class MatchType(Enum):
     CASUAL_MATCH = 1
@@ -10,10 +10,10 @@ class MatchType(Enum):
     @property
     def label(self):
         return {
-            self.CASUAL_MATCH: QCoreApplication.translate("MatchType", "Casual Match"),
-            self.RANKED_MATCH: QCoreApplication.translate("MatchType", "Ranked Match"),
-            self.PRIVATE_ROOM_MATCH: QCoreApplication.translate("MatchType", "Private Room Match"),
-            self.EVNET_MODE_MATCH: QCoreApplication.translate("MatchType", "Event Mode Match"),
+            self.CASUAL_MATCH: translate("MatchType", "Casual Match"),
+            self.RANKED_MATCH: translate("MatchType", "Ranked Match"),
+            self.PRIVATE_ROOM_MATCH: translate("MatchType", "Private Room Match"),
+            self.EVNET_MODE_MATCH: translate("MatchType", "Event Mode Match"),
         }.get(self, "")
 
 
@@ -27,11 +27,11 @@ class SeedType(StrEnum):
     @property
     def label(self):
         return {
-            self.BURIED_TREASURE: QCoreApplication.translate("SeedType", "Buried Treasure"),
-            self.SHIPWRECK: QCoreApplication.translate("SeedType", "Shipwreck"),
-            self.VILLAGE: QCoreApplication.translate("SeedType", "Village"),
-            self.DESERT_TEMPLE: QCoreApplication.translate("SeedType", "Desert Temple"),
-            self.RUINED_PORTAL: QCoreApplication.translate("SeedType", "Ruined Portal"),
+            self.BURIED_TREASURE: translate("SeedType", "Buried Treasure"),
+            self.SHIPWRECK: translate("SeedType", "Shipwreck"),
+            self.VILLAGE: translate("SeedType", "Village"),
+            self.DESERT_TEMPLE: translate("SeedType", "Desert Temple"),
+            self.RUINED_PORTAL: translate("SeedType", "Ruined Portal"),
         }.get(self, "")
 
 
@@ -44,10 +44,10 @@ class BastionType(StrEnum):
     @property
     def label(self):
         return {
-            self.BRIDGE: QCoreApplication.translate("BastionType", "Bridge"),
-            self.STABLES: QCoreApplication.translate("BastionType", "Stables"),
-            self.HOUSING: QCoreApplication.translate("BastionType", "Housing"),
-            self.TREASURE: QCoreApplication.translate("BastionType", "Treasure"),
+            self.BRIDGE: translate("BastionType", "Bridge"),
+            self.STABLES: translate("BastionType", "Stables"),
+            self.HOUSING: translate("BastionType", "Housing"),
+            self.TREASURE: translate("BastionType", "Treasure"),
         }.get(self, "")
 
 
@@ -70,13 +70,13 @@ class TimelineType(StrEnum):
     @property
     def label(self):
         return {
-            self.ENTER_THE_NETHER: QCoreApplication.translate("TimelineType", "Nether"),
-            self.FIND_BASTION: QCoreApplication.translate("TimelineType", "Bastion"),
-            self.FIND_FORTRESS: QCoreApplication.translate("TimelineType", "Fortress"),
-            self.BLIND_TRAVEL: QCoreApplication.translate("TimelineType", "Blind"),
-            self.FOLLOW_ENDER_EYE: QCoreApplication.translate("TimelineType", "Stronghold"),
-            self.ENTER_THE_END: QCoreApplication.translate("TimelineType", "End"),
-            self.KILL_DRAGON: QCoreApplication.translate("TimelineType", "Dragon Kill"),
+            self.ENTER_THE_NETHER: translate("TimelineType", "Nether"),
+            self.FIND_BASTION: translate("TimelineType", "Bastion"),
+            self.FIND_FORTRESS: translate("TimelineType", "Fortress"),
+            self.BLIND_TRAVEL: translate("TimelineType", "Blind"),
+            self.FOLLOW_ENDER_EYE: translate("TimelineType", "Stronghold"),
+            self.ENTER_THE_END: translate("TimelineType", "End"),
+            self.KILL_DRAGON: translate("TimelineType", "Dragon Kill"),
         }.get(self, "")
 
 
@@ -93,26 +93,26 @@ class EventIdType(StrEnum):
     @property
     def label(self):
         return {
-            self.ENTER_NETHER: QCoreApplication.translate("EventIdType", "Enter Nether"),
-            self.ENTER_BASTION: QCoreApplication.translate("EventIdType", "Enter Bastion"),
-            self.ENTER_FORTRESS: QCoreApplication.translate("EventIdType", "Enter Fortress"),
-            self.FIRST_PORTAL: QCoreApplication.translate("EventIdType", "First Portal"),
-            self.SECOND_PORTAL: QCoreApplication.translate("EventIdType", "Second Portal"),
-            self.ENTER_STRONGHOLD: QCoreApplication.translate("EventIdType", "Enter Stronghold"),
-            self.ENTER_END: QCoreApplication.translate("EventIdType", "Enter End"),
-            self.FINISH: QCoreApplication.translate("EventIdType", "Finish"),
+            self.ENTER_NETHER: translate("EventIdType", "Enter Nether"),
+            self.ENTER_BASTION: translate("EventIdType", "Enter Bastion"),
+            self.ENTER_FORTRESS: translate("EventIdType", "Enter Fortress"),
+            self.FIRST_PORTAL: translate("EventIdType", "First Portal"),
+            self.SECOND_PORTAL: translate("EventIdType", "Second Portal"),
+            self.ENTER_STRONGHOLD: translate("EventIdType", "Enter Stronghold"),
+            self.ENTER_END: translate("EventIdType", "Enter End"),
+            self.FINISH: translate("EventIdType", "Finish"),
         }.get(self, "")
 
     @property
     def abbr(self):
         return {
-            self.ENTER_NETHER: QCoreApplication.translate("EventIdType", "NE"),
-            self.ENTER_BASTION: QCoreApplication.translate("EventIdType", "Bas"),
-            self.ENTER_FORTRESS: QCoreApplication.translate("EventIdType", "Fort"),
-            self.FIRST_PORTAL: QCoreApplication.translate("EventIdType", "Blind"),
-            self.SECOND_PORTAL: QCoreApplication.translate("EventIdType", "Second Portal"),
-            self.ENTER_STRONGHOLD: QCoreApplication.translate("EventIdType", "SH"),
-            self.ENTER_END: QCoreApplication.translate("EventIdType", "EE"),
-            self.FINISH: QCoreApplication.translate("EventIdType", "Finish"),
+            self.ENTER_NETHER: translate("EventIdType", "NE"),
+            self.ENTER_BASTION: translate("EventIdType", "Bas"),
+            self.ENTER_FORTRESS: translate("EventIdType", "Fort"),
+            self.FIRST_PORTAL: translate("EventIdType", "Blind"),
+            self.SECOND_PORTAL: translate("EventIdType", "Second Portal"),
+            self.ENTER_STRONGHOLD: translate("EventIdType", "SH"),
+            self.ENTER_END: translate("EventIdType", "EE"),
+            self.FINISH: translate("EventIdType", "Finish"),
         }.get(self, "")
 

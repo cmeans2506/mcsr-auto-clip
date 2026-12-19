@@ -9,6 +9,13 @@ from time import monotonic, sleep
 
 import websocket
 
+if __name__ == "__main__" and not __package__:
+    # 直接运行本文件时，让 Python 能找到 src 下的 task_manager。
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from task_manager import task_manager
+
 
 def _browsers():
     for app in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
@@ -108,22 +115,27 @@ def _capture(browser, html):
         ], creationflags=subprocess.CREATE_NO_WINDOW, stdout=subprocess.DEVNULL,
            stderr=subprocess.DEVNULL)
         try:
-            socket = _connect(process, Path(profile))
-            try:
-                return _render(socket, html)
-            finally:
-                try:
-                    socket.settimeout(1)
-                    socket.send('{"id":0,"method":"Browser.close"}')
-                except (OSError, websocket.WebSocketException):
-                    pass
-                socket.close(timeout=1)
+            with task_manager.track_process(process):
+                return _capture_page(process, profile, html)
         finally:
             try:
                 process.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+
+
+def _capture_page(process, profile, html):
+    socket = _connect(process, Path(profile))
+    try:
+        return _render(socket, html)
+    finally:
+        try:
+            socket.settimeout(1)
+            socket.send('{"id":0,"method":"Browser.close"}')
+        except (OSError, websocket.WebSocketException):
+            pass
+        socket.close(timeout=1)
 
 
 def render_cover(html: str, output: Path) -> None:
@@ -137,3 +149,32 @@ def render_cover(html: str, output: Path) -> None:
         output.write_bytes(jpeg)
         return
     raise RuntimeError(" / ".join(failures) or "Chrome or Edge not found")
+
+
+if __name__ == "__main__":
+    # 在 _capture_page 的第一行打断点，查看 profile 和 process.pid。
+    html = """
+    <!doctype html>
+    <meta charset="utf-8">
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: grid;
+            place-content: center;
+            text-align: center;
+            background: linear-gradient(135deg, #102039, #09655e);
+            color: white;
+            font: bold 180px 'Segoe UI', sans-serif;
+        }
+        small { color: #88f5cf; font-size: 48px; letter-spacing: 10px; }
+    </style>
+    <body>
+        <small>MCSR RANKED</small>
+        <div>09:51</div>
+    </body>
+    """
+    output = Path(__file__).resolve().parents[1] / "build" / "demo-cover.jpg"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    render_cover(html, output)
+    print(f"截图已保存到 {output}")

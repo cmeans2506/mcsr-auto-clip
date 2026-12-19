@@ -1,6 +1,5 @@
 import base64
 from abc import ABC, abstractmethod
-from functools import cache
 from typing import Optional
 
 from base.browser_screenshot import render_cover
@@ -13,19 +12,21 @@ mimetypes.add_type("font/otf", ".otf")
 mimetypes.add_type("font/woff", ".woff")
 mimetypes.add_type("font/woff2", ".woff2")
 
-from ffmpeg_service import ffmpeg_service
 from logger import setup_logger
 
 logger = setup_logger(__name__)
 
 
 class BaseCoverGenerator(ABC):
-    def __init__(self, video_path: Path):
-        self.video_path = video_path
+    def __init__(self, bg_path: Path):
+        if not bg_path.is_file():
+            raise FileNotFoundError(bg_path)
+        if not bg_path.stat().st_size:
+            raise ValueError(f"Empty background image: {bg_path}")
+        self.bg_path = bg_path
 
 
     @staticmethod
-    @cache
     def get_base64(resource_path: Path):
        mime_type, _ = mimetypes.guess_type(resource_path)
        if not mime_type:
@@ -64,40 +65,23 @@ class BaseCoverGenerator(ABC):
         return True
 
     @abstractmethod
-    def get_bg_path(self) -> Path:
-        pass
-
-    @abstractmethod
     def get_render_data(self) -> dict[str, str]:
         pass
 
-    @abstractmethod
-    def get_save_path(self) -> Path:
-        pass
-
-    @abstractmethod
-    def get_html_path(self) -> Path:
-        pass
-
-
     def generate(self) -> Path:
-        template = Template(self.get_template_file_path().read_text(encoding='utf8'))
-
-        bg_path = self.get_bg_path()
-        ffmpeg_service.screenshot(video_path=self.video_path, ss=120, output_path=bg_path)
-
         if not self.should_render_html():
-            return bg_path
+            return self.bg_path
 
+        template = Template(self.get_template_file_path().read_text(encoding="utf8"))
         html_content = template.render(**self.get_render_data())
 
-        html_path = self.get_html_path()
-        html_path.write_text(html_content, encoding="utf-8")
-        logger.debug(f"Cover HTML written to: {html_path}")
-
-        ret = self.capture_screenshot(html_content, self.get_save_path())
+        ret = self.capture_screenshot(html_content, self.bg_path.with_name("cover.jpg"))
         if ret is None:
-            logger.warning(f"Error generating cover; falling back to: {bg_path}")
-            return bg_path
+            try:
+                self.bg_path.with_name("cover.html").write_text(html_content, encoding="utf-8")
+            except OSError:
+                logger.warning("Unable to save cover HTML", exc_info=True)
+            logger.warning(f"Error generating cover; falling back to: {self.bg_path}")
+            return self.bg_path
 
         return ret

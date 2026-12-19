@@ -1,39 +1,65 @@
-import portalocker
-import sys
-from PyQt6.QtWidgets import QApplication, QMessageBox
-from PyQt6.QtCore import QCoreApplication, QTranslator
-from gui.main_window import MainWindow
-from config import config
+import os
+
+from tempfile import gettempdir
+
+from tendo import singleton
 
 
-lock_file = "mcsr_auto_clip.lock"
+def shutdown(auto_clip, force=False):
+    import signals
+    from bili_login import login
+    from task_manager import task_manager
 
-def check_single_instance():
-    fp = open(lock_file, "w")
-    try:
-        portalocker.lock(fp, portalocker.LOCK_EX | portalocker.LOCK_NB)
-        return fp
-    except portalocker.exceptions.LockException:
-        error_box = QMessageBox()
-        error_box.setIcon(QMessageBox.Icon.Critical)
-        error_box.setWindowTitle(QCoreApplication.translate("main", "MCSR AUTO CLIP Running Error"))
-        error_box.setText(QCoreApplication.translate("main", "Program is already running. Do not start it again."))
-        error_box.exec()
-        sys.exit()
+    with auto_clip.lock:
+        auto_clip.closing = True
+    login.cancel(shutdown=True)
+    signals.app_stopping.send()
+    if force:
+        task_manager.terminate_child_processes()
+        return
+
+    for worker in (auto_clip.service_thread, login.worker):
+        if worker is not None:
+            worker.join()
+    scheduler = auto_clip.background_scheduler
+    if auto_clip.is_running:
+        scheduler.pause()
+    task_manager.wait_for_all_tasks()
+    if scheduler.running:
+        scheduler.shutdown(wait=True)
+    task_manager.wait_for_all_tasks()
+    auto_clip.obs_controller.stop()
 
 
 def main():
-    app = QApplication(sys.argv)
+    lockfile = os.path.join(gettempdir(), "MCSR_Auto_Clip.lock")
+    try:
+        instance = singleton.SingleInstance(lockfile=lockfile)
+    except (singleton.SingleInstanceException, FileExistsError):
+        return
 
-    if (qm_path := config.translation_dir / f'{config.lang}.qm').exists():
-        translator = QTranslator()
-        translator.load(str(qm_path))
-        app.installTranslator(translator)
+    try:
+        from auto_clip import auto_clip
+        from config import config
+        from desktop.tray import Tray
+        from web.server import Server
 
-    fp = check_single_instance()
-    window = MainWindow()
-    window.show()
-    sys.exit(app.exec())
+        server = Server()
+        server.start()
+        try:
+            tray = Tray(server)
+            if config.auto_start:
+                auto_clip.start()
+            if config.open_web_on_start:
+                tray.open()
+            force = tray.run()
+            shutdown(auto_clip, force)
+        finally:
+            server.stop()
+        if force:
+            os._exit(0)
+    finally:
+        del instance
 
 
 if __name__ == "__main__":

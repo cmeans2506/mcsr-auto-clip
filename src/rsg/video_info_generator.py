@@ -1,4 +1,5 @@
 from pathlib import Path
+from obs_controller import OBSController
 from typing import Optional
 
 from base.base_video_info_generator import BaseVideoInfoGenerator
@@ -16,11 +17,11 @@ logger = setup_logger(__name__)
 
 
 class VideoInfoGenerator(BaseVideoInfoGenerator):
-    def __init__(self, live_run: LiveRunData, video_path: Path, rsg_pb: RsgPb):
-        super().__init__()
+    def __init__(self, live_run: LiveRunData, video_path: Path, rsg_pb: RsgPb,
+                 obs_controller: OBSController):
+        super().__init__(video_path, obs_controller)
         self.live_run = live_run
         self.rsg_pb = rsg_pb
-        self.video_path = video_path
 
 
     def get_video_title(self) -> str:
@@ -35,10 +36,6 @@ class VideoInfoGenerator(BaseVideoInfoGenerator):
         return " ".join(list(filter(None, map(get_event_str, self.live_run.eventList))))
 
 
-    def get_title_file_path(self) -> Path:
-        return config.ranked_video_dir / f'title[{self.live_run.id}].txt'
-
-
     def get_video_id(self) -> int:
         return self.live_run.id
 
@@ -47,10 +44,8 @@ class VideoInfoGenerator(BaseVideoInfoGenerator):
         return "RSG"
 
 
-    def generate_video_cover(self) -> Optional[Path]:
-        if not config.use_cover:
-            return None
-        return CoverGenerator(live_run=self.live_run, video_path=self.video_path, rsg_pb=self.rsg_pb).generate()
+    def _create_cover_generator(self, bg_path: Path) -> CoverGenerator:
+        return CoverGenerator(live_run=self.live_run, bg_path=bg_path, rsg_pb=self.rsg_pb)
 
 
     def generate_video_desc(self) -> str:
@@ -65,7 +60,4 @@ class VideoInfoGenerator(BaseVideoInfoGenerator):
         else:
             v_tag += ["pace", "Incomplete Run"]
         return v_tag
-
-    def get_video_path(self) -> Path:
-        return self.video_path
 

@@ -18,11 +18,10 @@ class CoverGenerator(BaseCoverGenerator):
 
     _FONT_PATH = config.template_dir / "fonts" / "JiangChengLvDongHei.mcsrsubset.woff2"
 
-    def __init__(self, live_run: LiveRunData, video_path: Path, rsg_pb: RsgPb):
+    def __init__(self, live_run: LiveRunData, bg_path: Path, rsg_pb: RsgPb):
         self._live_run = live_run
-        self._video_path = video_path
         self.rsg_pb = rsg_pb
-        super().__init__(video_path=video_path)
+        super().__init__(bg_path=bg_path)
 
 
     def get_image_src(self):
@@ -71,9 +70,6 @@ class CoverGenerator(BaseCoverGenerator):
     def get_template_file_path(self) -> Path:
         return config.template_dir / "cover_for_rsg.html"
 
-    def get_bg_path(self) -> Path:
-        return config.rsg_video_dir / f'bg[{self._live_run.id}].jpg'
-
     def get_render_data(self) -> dict[str, Any]:
         image_src = self.get_image_src()
         # 进入末地和隔墙有眼使用的图片是方块的图片，尺寸更大，CSS样式略有不同
@@ -82,18 +78,12 @@ class CoverGenerator(BaseCoverGenerator):
         return{
             'id': self._live_run.id,
             'font_path': self.get_base64(self._FONT_PATH),
-            'bg_path': self.get_base64(self.get_bg_path()),
+            'bg_path': self.get_base64(self.bg_path),
             'is_bigger_image': is_bigger_image,
             'event_str_list': event_str_list,
             'corner_image_src': self.get_base64(image_src),
             'is_complete_run': self._live_run.is_complete_run,
         }
-
-    def get_save_path(self) -> Path:
-        return config.rsg_video_dir / f'cover[{self._live_run.id}].jpg'
-
-    def get_html_path(self) -> Path:
-        return config.rsg_video_dir / f'cover[{self._live_run.id}].html'
 
 
 def main():
@@ -101,7 +91,7 @@ def main():
 
     live = paceman_service.get_live_runs()[-1]
     rsg_pb = RsgPb()
-    cover_generator = CoverGenerator(video_path=Path(r"D:\视频\ranked\20260122\match[5330969].mp4"), live_run=live,
+    cover_generator = CoverGenerator(bg_path=config.rsg_video_dir / "5330969" / "bg.jpg", live_run=live,
                              rsg_pb=rsg_pb)
     cover_generator.generate()
 

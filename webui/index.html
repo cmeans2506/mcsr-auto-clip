@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCSR Auto Clip</title>
+<link rel="icon" href="/running.ico">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><img src="/running.ico" alt="" width="36" height="36"><div>MCSR <b>Auto Clip</b><small id="version"></small></div></div>
+  <nav></nav>
+  <footer><span id="network">Connecting / 正在连接</span><button id="theme" aria-label="Theme">◐</button></footer>
+</aside>
+<main>
+  <header><h1></h1><span role="status" id="saved"></span><button id="lang">中文</button></header>
+  <div id="alert" role="alert"></div>
+  <div id="page"></div>
+  <noscript>Enable JavaScript / 请启用 JavaScript</noscript>
+</main>
+<dialog id="bili" aria-labelledby="bili-title" aria-describedby="bili-info">
+  <div class="bili-mark">bilibili</div>
+  <h2 id="bili-title"></h2>
+  <img id="bili-code" alt="Bilibili QR" hidden>
+  <p id="bili-info" role="status"></p>
+  <div class="bili-actions"><button id="bili-close"></button><button id="bili-retry" class="primary"></button></div>
+</dialog>
+</body>
+</html>

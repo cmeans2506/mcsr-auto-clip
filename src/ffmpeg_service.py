@@ -1,18 +1,17 @@
-import os
-from pathlib import Path
-import subprocess
 import json
-from dataclasses import dataclass
-from rsg.paceman_service import LiveRunData
-from config import config
 import shutil
+import subprocess
+from dataclasses import dataclass
+from fractions import Fraction
+from pathlib import Path
 
-from gui.status_notifier import status_notifier
-from ranked.ranked_service import MatchInfo, MatchType, MatchData
-from my_exceptions import FfmpegNotConfiguredException
+from config import config
 from logger import setup_logger
+from my_exceptions import FfmpegNotConfiguredException
+from task_manager import task_manager
 
 logger = setup_logger(__name__)
+
 
 class FfmpegService:
     FFMPEG_PATH = config.assets_dir / "ffmpeg" / "bin" / "ffmpeg.exe"
@@ -49,7 +48,7 @@ class FfmpegService:
             str(file_path)
         ]
         logger.debug(f"Running command: {' '.join(command)}")
-        result = subprocess.run(command, stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+        result = task_manager.run_process(command, check=True, stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
         logger.debug(f"ffprobe stdout: {result.stdout}")
         video_info = json.loads(result.stdout)
         # 提取相关信息
@@ -61,119 +60,49 @@ class FfmpegService:
         return FfmpegService.VideoInfo(
             width=stream["width"],
             height=stream["height"],
-            size=int(os.path.getsize(file_path) / (1024 * 1024)),
+            size=file_path.stat().st_size // (1024 * 1024),
             bit_rate=int(format_info["bit_rate"]) // 1000,
-            frame_rate=int(eval(stream["r_frame_rate"])),
+            frame_rate=int(Fraction(stream["r_frame_rate"])),
             codec_name=stream["codec_name"]
         )
 
 
     @staticmethod
-    def auto_cut(match_info: MatchInfo, video_path: Path) -> Path:
-        if match_info.type_ == MatchType.PRIVATE_ROOM_MATCH:
-            logger.warning("Private room match detected. Clips might be inaccurate if 'Match ends with completions' is not set to 0!")
-        sseof_seconds = match_info.result.time // 1000 + config.extra_seconds_ranked
-        input_extension = Path(video_path).suffix
-        output_file_path = config.ranked_video_dir / f"match[{match_info.id_}]{input_extension}"
-        cmd = [
-            str(FfmpegService.FFMPEG_PATH), "-y",
-            "-sseof", f"-{sseof_seconds}",
-            "-i", str(video_path),
+    def replay_duration(path: Path) -> float:
+        result = task_manager.run_process(
+            [str(FfmpegService.FFPROBE_PATH), "-v", "error", "-show_entries",
+             "format=duration", "-of", "json", str(path)],
+            check=True, stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return float(json.loads(result.stdout)["format"]["duration"])
+
+    @staticmethod
+    def cut_from_end(
+        input_path: Path,
+        output_path: Path,
+        *,
+        seconds: int,
+        duration: int | None = None,
+    ) -> Path:
+        """从文件末尾向前定位 seconds 秒，复制所有流，默认一直剪到末尾。"""
+        if seconds <= 0 or (duration is not None and duration <= 0):
+            raise ValueError("Offset and duration must be positive")
+        command = [str(FfmpegService.FFMPEG_PATH), "-y", "-sseof", f"-{seconds}"]
+        if duration is not None:
+            command.extend(["-t", str(duration)])
+        command.extend([
+            "-i", str(input_path),
             "-map", "0",
             "-c", "copy",
             "-avoid_negative_ts", "1",
-            str(output_file_path)
-        ]
-        logger.debug(f"Running command: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-        logger.debug(f"ffmpeg stdout: {result.stdout}")
-        logger.info(f"Generated clip: {output_file_path}")
-        status_notifier.message_signal.emit(f"Generated clip: {output_file_path}", 3000)
-        return output_file_path
-
-
-    @staticmethod
-    def death_clip(match_data: MatchData, video_path: Path) -> list[Path]:
-        def is_death_timeline(timeline: MatchData.Timeline) -> bool:
-            return timeline.type_ == "projectelo.timeline.death" and timeline.uuid == config.player.uuid
-
-        file_list = []
-        if (config.death_clip_dir / "filelist.txt").exists():
-            with open(config.death_clip_dir / "filelist.txt", "r") as _filelist:
-                file_list = _filelist.readlines()
-
-        death_timeline_list = filter(is_death_timeline, match_data.timelines)
-        input_extension = Path(video_path).suffix
-
-        ret: list[Path] = []
-
-        for death_timeline in death_timeline_list:
-            sseof_seconds = match_data.result.time // 1000 - death_timeline.time // 1000 + config.death_clip_duration + config.death_clip_ahead_seconds
-            output_file_path = config.death_clip_dir / f"match[{match_data.id_}]{death_timeline.time}{input_extension}"
-            cmd = [
-                str(FfmpegService.FFMPEG_PATH), "-y",
-                "-sseof", f"-{sseof_seconds}",
-                "-t", str(config.death_clip_duration),
-                "-i", str(video_path),
-                "-map", "0",
-                "-c", "copy",
-                "-avoid_negative_ts", "1",
-                str(output_file_path)
-            ]
-            logger.debug(f"Running command: {' '.join(cmd)}")
-            result = subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-            logger.debug(f"ffmpeg stdout: {result.stdout}")
-            logger.info(f"Generated death clip: {output_file_path}")
-            ret.append(output_file_path)
-            file_list.append(f"file '{output_file_path.name}'\n")
-
-        with open(config.death_clip_dir / "filelist.txt", "w") as _filelist:
-            _filelist.writelines(file_list)
-        return ret
-
-    @staticmethod
-    def screenshot(video_path: Path, ss: int, output_path: Path):
-        cmd = [
-                str(FfmpegService.FFMPEG_PATH), "-y",
-                "-ss", str(ss),
-                "-discard", "nokey", # 丢弃非关键帧，无需精确定位到 ss 的位置，提速 (0.26s -> 0.09s)
-                "-i", str(video_path),
-                "-update", "1",
-                "-q:v", "1",
-                "-frames:v", "1",
-                str(output_path),
-        ]
-        logger.debug(f"Running command: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-        logger.debug(f"ffmpeg stdout: {result.stdout}")
-        logger.info(f"Generated screenshot: {str(output_path)}")
-
-    @staticmethod
-    def rsg_cut(live_run: LiveRunData, video_path: Path) -> Path:
-        sseof_seconds = live_run.rta + config.extra_seconds_rsg
-        input_extension = Path(video_path).suffix
-        output_file_path = config.rsg_video_dir / f"world[{live_run.id}]{input_extension}"
-        cmd = [
-            str(FfmpegService.FFMPEG_PATH),  "-y",
-            "-sseof", f"-{sseof_seconds}",
-            "-i", str(video_path),
-            "-map", "0",
-            "-c", "copy",
-            "-avoid_negative_ts", "1",
-            str(output_file_path)
-        ]
-        logger.debug(f"Running command: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-        logger.debug(f"ffmpeg stdout: {result.stdout}")
-        logger.info(f"Generated RSG clip: {output_file_path}")
-        status_notifier.message_signal.emit(f"Generated RSG clip: {output_file_path}", 3000)
-        return output_file_path
-
+            str(output_path),
+        ])
+        logger.debug("Running command: %s", command)
+        task_manager.run_process(
+            command, check=True, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW
+        )
+        logger.info("Generated clip: %s", output_path)
+        return output_path
 
 
 ffmpeg_service = FfmpegService()
-
-
-if __name__ == "__main__":
-    pass
-

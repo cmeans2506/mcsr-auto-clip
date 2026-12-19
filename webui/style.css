@@ -1,0 +1,579 @@
+* {
+  box-sizing: border-box
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f3f6f8;
+  --card: #fff;
+  --ink: #182839;
+  --dim: #607186;
+  --line: #dfe6eb;
+  --green: #087859;
+  --soft: #e1f7ef;
+  --error: #be3736;
+  --shadow: 0 3px 9px #152c4105
+}
+
+:root.dark {
+  color-scheme: dark;
+  --bg: #0e1722;
+  --card: #182535;
+  --ink: #f2f7fc;
+  --dim: #acbbcd;
+  --line: #304153;
+  --green: #62e2b3;
+  --soft: #16473d;
+  --error: #ff928d;
+  --shadow: none
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif
+}
+
+aside {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 225px;
+  padding: 32px 18px 20px;
+  background: #122133;
+  color: #fff
+}
+
+.brand,
+nav a,
+footer,
+header,
+.bar,
+.right,
+.pair,
+.clock,
+.action,
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.brand {
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 7px 34px
+}
+
+.brand b {
+  font-weight: 400
+}
+
+.brand small {
+  display: block;
+  color: #93a9bf;
+  font: 12px Consolas
+}
+
+nav a {
+  color: #b5c4d6;
+  text-decoration: none;
+  border-radius: 9px;
+  padding: 12px 15px;
+  margin-bottom: 5px;
+  font-weight: 500
+}
+
+nav a:hover {
+  background: #1f3347
+}
+
+nav a.active {
+  background: #22453f;
+  color: #72edc4
+}
+
+svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none
+}
+
+footer {
+  margin-top: auto;
+  color: #abc0d4;
+  border-top: 1px solid #304359;
+  padding: 16px 4px 0;
+  font-size: 13px
+}
+
+footer button {
+  background: transparent;
+  color: #fff;
+  border-color: #46576a;
+  margin-left: auto
+}
+
+main {
+  margin-left: 225px;
+  padding: 0 clamp(24px, 5vw, 80px) 54px;
+  max-width: 1460px
+}
+
+header {
+  min-height: 100px
+}
+
+h1 {
+  font-size: 26px;
+  letter-spacing: -.6px;
+  margin: 0 auto 0 0
+}
+
+h2,
+h3 {
+  margin: 0;
+  font-size: 17px
+}
+
+h3 {
+  font-size: 15px
+}
+
+section,
+.hero,
+.stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 22px 25px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow)
+}
+
+section h2 {
+  margin-bottom: 14px
+}
+
+.bar {
+  flex-wrap: wrap;
+  margin-bottom: 18px
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 8px 12px;
+  min-width: 0
+}
+
+button {
+  cursor: pointer;
+  font-weight: 600
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green)
+}
+
+button.primary {
+  background: #47d9aa;
+  color: #102f29;
+  padding: 11px 20px;
+  border: 0
+}
+
+button.primary:hover:not(:disabled) {
+  color: #123c34;
+  background: #80ebc7
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: .55;
+  cursor: not-allowed
+}
+
+input:focus,
+select:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #32b88f;
+  outline-offset: 2px
+}
+
+input:invalid {
+  outline: 1px solid var(--error)
+}
+
+.muted,
+#saved,
+small {
+  color: var(--dim);
+  font-size: 13px
+}
+
+#alert:not(:empty) {
+  background: var(--card);
+  border-left: 4px solid var(--error);
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  color: var(--error);
+  overflow-wrap: anywhere
+}
+
+.hero {
+  background: #193047;
+  color: #fff;
+  border: 0;
+  padding: 30px;
+  position: relative;
+  overflow: hidden
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  bottom: -4px;
+  width: 44%;
+  height: 83%;
+  background: linear-gradient(140deg, #265768, #47d9aa);
+  opacity: .32;
+  clip-path: polygon(0 100%, 0 85%, 10% 85%, 10% 72%, 18% 72%, 18% 58%, 30% 58%, 30% 72%, 42% 72%, 42% 45%, 52% 45%, 52% 28%, 63% 28%, 63% 60%, 77% 60%, 77% 17%, 88% 17%, 88% 0, 100% 0, 100% 100%);
+  pointer-events: none
+}
+
+.hero h2 {
+  font-size: 30px;
+  margin: 8px 0
+}
+
+.hero p {
+  color: #c1d4e6;
+  margin: 0 0 24px
+}
+
+.hero small {
+  color: #8beac8;
+  letter-spacing: 1.5px;
+  font-weight: 600
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px
+}
+
+.stat strong {
+  display: block;
+  font-size: 27px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line)
+}
+
+.row:first-child {
+  border-top: 0
+}
+
+.row>input:not([type=checkbox]),
+.row>select {
+  width: min(48%, 310px)
+}
+
+.row>input[type=number] {
+  width: 110px
+}
+
+.row>span {
+  overflow-wrap: anywhere
+}
+
+.badge {
+  font-size: 13px;
+  background: var(--soft);
+  color: var(--green);
+  padding: 4px 11px;
+  border-radius: 20px;
+  font-weight: 600;
+  gap: 7px
+}
+
+.badge:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor
+}
+
+.badge.off {
+  background: var(--bg);
+  color: var(--dim)
+}
+
+input[type=checkbox] {
+  appearance: none;
+  background: #97a8b9;
+  width: 37px;
+  height: 21px;
+  border-radius: 14px;
+  border: 0;
+  padding: 3px;
+  margin: 0;
+  cursor: pointer;
+  flex: none
+}
+
+input[type=checkbox]:before {
+  display: block;
+  content: "";
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  background: white
+}
+
+input:checked[type=checkbox] {
+  background: #119e77
+}
+
+input[type=checkbox]:checked:before {
+  transform: translateX(16px)
+}
+
+.pair,
+.right,
+.bar,
+.action {
+  flex-wrap: wrap
+}
+
+.pair {
+  gap: 12px 26px
+}
+
+.pair label {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.right {
+  justify-content: flex-end
+}
+
+.clock {
+  gap: 5px
+}
+
+.clock input {
+  width: 60px;
+  text-align: center;
+  font: 16px Consolas;
+  padding: 9px 3px
+}
+
+.path {
+  overflow-wrap: anywhere;
+  flex: 1
+}
+
+.record {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--line)
+}
+
+.record div {
+  flex: 1;
+  overflow-wrap: anywhere
+}
+
+.record a {
+  color: var(--green)
+}
+
+#logs {
+  height: calc(100vh - 245px);
+  min-height: 300px;
+  overflow: auto;
+  background: #101e2e;
+  color: #d5e3f1;
+  border-radius: 12px;
+  padding: 17px;
+  font: 13px/1.75 Consolas, monospace
+}
+
+#logs div {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap
+}
+
+#logs time {
+  color: #879cb5
+}
+
+#logs .WARNING {
+  color: #ffcb74
+}
+
+#logs .ERROR,
+#logs .CRITICAL {
+  color: #ff9491
+}
+
+#network:before {
+  content: "";
+  background: #ffa668;
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  margin-right: 7px;
+  border-radius: 50%
+}
+
+#network.ok:before {
+  background: #62e2b3
+}
+
+@media(max-width:860px) {
+  aside {
+    position: static;
+    width: 100%;
+    padding: 14px 18px
+  }
+
+  .brand {
+    padding: 0 0 12px
+  }
+
+  .brand small {
+    display: none
+  }
+
+  nav {
+    display: flex;
+    overflow: auto
+  }
+
+  nav a {
+    white-space: nowrap;
+    padding: 8px 12px
+  }
+
+  footer {
+    position: absolute;
+    top: 14px;
+    right: 15px;
+    border: 0;
+    padding: 0
+  }
+
+  main {
+    margin: 0;
+    padding: 0 16px 36px
+  }
+
+  header {
+    min-height: 78px
+  }
+
+  h1 {
+    font-size: 22px
+  }
+
+  .stat,
+  section {
+    padding: 14px
+  }
+
+  .stat strong {
+    font-size: 20px
+  }
+
+  .stats {
+    gap: 6px
+  }
+}
+
+@media(max-width:540px) {
+  .row {
+    flex-wrap: wrap
+  }
+
+  .row>input:not([type=checkbox]) {
+    width: 100%
+  }
+
+  .stat {
+    padding: 10px
+  }
+
+  .stat strong {
+    font-size: 16px
+  }
+
+  .stat small {
+    font-size: 11px
+  }
+
+  .hero {
+    padding: 22px
+  }
+
+  .record {
+    flex-wrap: wrap
+  }
+
+  #saved {
+    max-width: 96px
+  }
+
+  .brand {
+    font-size: 14px
+  }
+}
+
+#bili {
+  width: min(374px, 92vw);
+  padding: 26px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 18px 80px #081e3840;
+}
+#bili::backdrop { background: #0718278c }
+.bili-mark { color: var(--green); font-size: 18px; font-weight: 800 }
+#bili h2 { margin: 5px 0 16px; font-size: 22px }
+#bili-code { width: min(246px, 100%); border-radius: 10px; background: white; image-rendering: pixelated }
+#bili-info { color: var(--dim); margin: 14px 0 20px; line-height: 1.7 }
+.bili-actions { display: flex; justify-content: center; gap: 12px }
+#bili button[hidden], #bili-code[hidden] { display: none }
