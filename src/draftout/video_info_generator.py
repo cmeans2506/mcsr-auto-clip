@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from draftout.cover_generator import CoverGenerator
-import util
 from base.base_video_info_generator import BaseVideoInfoGenerator
 from config import config
 from draftout.description_generator import DescriptionGenerator
@@ -15,8 +14,9 @@ class VideoInfoGenerator(BaseVideoInfoGenerator):
         self.match = match
 
     def get_video_title(self):
+        players = " vs ".join(p.username for p in self.match.participants)
         score = ":".join(str(p.score) for p in self.match.participants)
-        return f"DRAFTOUT {self.match.matchType} {score} {util.ts_to_str_sec(self.match.durationMs)}"
+        return f"[Draftout] {players} {score}"
 
     def get_video_id(self):
         return self.match.id
