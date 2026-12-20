@@ -11,6 +11,7 @@ class ConfigTests(TestCase):
         self.assertEqual(ranges, {
             "port": (1, 65535),
             "extra_seconds_ranked": (0, 60),
+            "extra_seconds_draftout": (0, 60),
             "extra_seconds_rsg": (-30, 30),
             "wait_for_datapack": (0, 60),
             "death_clip_duration": (1, 120),

@@ -18,7 +18,7 @@ from my_exceptions import BiliupNotConfiguredException, BiliupUploadError
 
 logger = setup_logger(__name__)
 
-VideoType = Literal["RANKED", "RSG"]
+VideoType = Literal["RANKED", "RSG", "DRAFTOUT"]
 
 @dataclass
 class UploadInfo:

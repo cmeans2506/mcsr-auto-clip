@@ -2,12 +2,18 @@
 
 # MCSR AUTO CLIP
 
-This is a script for automatically clipping 1.16 RSG and Ranked Minecraft speedruns. Once conditions are met, it automatically clips and uploads the video, saving time.
+This script automatically clips 1.16 RSG runs, Ranked matches and Draftout matches. It can upload clips that meet your posting criteria.
 
   * **Demo:** [Bilibili Space](https://space.bilibili.com/1578160350)
   * **Tutorial:** [Bilibili Video](https://www.bilibili.com/video/BV1zDBXBkETV)
 
 This project is built using **Python 3.13**, **OBS WebSocket**, **biliup**, and **FFmpeg**.
+
+## Draftout
+
+Enable Draftout under Player & modes. Set clip and upload rules separately for Competitive, Quick play and Lobby. Only Draftout boards qualify. Each queue defaults to finished wins with a minimum score of zero. You can include forfeits, allow losses or set an inclusive minimum score. Uploads must also pass the clip rules.
+
+Enable descriptions to include the numbered board and scoring timeline in `draftout/<match ID>/info.json`. Times start at match start and the configured player's score appears first. Long timelines refer to tasks by board number. Allow enough OBS replay time for the entire match, offset and API delay.
 
 -----
 
@@ -119,6 +125,7 @@ The `config.json` file is located at:
   "use_upload": false,
   "use_rsg_pb": false,
   "extra_seconds_ranked": 15,
+  "extra_seconds_draftout": 15,
   "extra_seconds_rsg": 0,
   "wait_for_datapack": 20,
   
@@ -159,8 +166,9 @@ The `config.json` file is located at:
 | `use_description`                | Boolean | Whether to generate a video description.                                                                              |
 | `use_upload`                     | Boolean | Whether to enable video uploading to bilibili.                                                                        |
 | `use_rsg_pb`                     | Boolean | Whether to enable the RSG PB detection feature.                                                                       |
-| `extra_seconds_ranked`           | Number  | Clipping starts from the end; duration is `RTA + extra_seconds`. Default is 15s; increase if clips are cut too short. |
-| `extra_seconds_rsg`              | Number  | Clipping starts from the end; duration is `RTA + extra_seconds`. Default is 0s; increase if clips are cut too short.  |
+| `extra_seconds_ranked` | Number | Seconds added at each end of Ranked and death clips. Defaults to 15 per side. |
+| `extra_seconds_draftout` | Number | Seconds added at each end of Draftout matches. Defaults to 15 per side. |
+| `extra_seconds_rsg` | Number | Seconds added at each end of RSG clips. Defaults to 0. Negative values trim both ends. |
 | `wait_for_datapack`              | Number  | Seconds to wait after an RSG run before stopping the recording (to show seeds, datapack lists, etc.). Default is 30s. |
 | `clean_raw_file`                 | Boolean | Whether to delete the original raw video files after processing.                                                      |
 | `use_death_clip`                 | Boolean | Whether to enable clipping for player deaths in mcsr ranked.                                                          |

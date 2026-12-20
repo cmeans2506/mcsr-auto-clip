@@ -5,6 +5,7 @@ from types import SimpleNamespace as Data
 from unittest import TestCase
 from unittest.mock import call, patch
 
+from draftout.clip import clip_match as clip_draftout
 from ffmpeg_service import ffmpeg_service
 from mcsr_enums import MatchType, TimelineType
 from ranked.clip import clip_deaths, clip_match
@@ -75,13 +76,13 @@ class ClipTests(TestCase):
                 clip_match(match, src), Path(tmp) / "ranked/42/video.mp4"
             )
             self.assertEqual(
-                clip_run(Data(id=17, rta=40), src), Path(tmp) / "rsg/17/video.mp4"
+                clip_run(Data(id=17, lastUpdated=1000000, eventList=[Data(rta=40000)]), src, 1000), Path(tmp) / "rsg/17/video.mp4"
             )
             self.assertEqual(
                 cut.call_args_list,
                 [
-                    call(src, Path(tmp) / "ranked/42/video.mp4", seconds=77.999, duration=17.999),
-                    call(src, Path(tmp) / "rsg/17/video.mp4", seconds=37),
+                    call(src, Path(tmp) / "ranked/42/video.mp4", seconds=77.999, duration=22.999),
+                    call(src, Path(tmp) / "rsg/17/video.mp4", seconds=97, duration=34),
                 ],
             )
             self.assertEqual(notify.call_count, 2)
@@ -105,7 +106,7 @@ class ClipTests(TestCase):
                 "ranked.clip.config",
                 death_clip_dir=Path(tmp),
                 player=Data(uuid="me"),
-                death_clip_duration=10,
+                death_clip_duration=10, extra_seconds_ranked=5,
                 death_clip_ahead_seconds=-2,
             ),
             patch.object(
@@ -119,7 +120,7 @@ class ClipTests(TestCase):
                 clip_deaths(match, src)
             self.assertEqual(
                 cut.call_args_list[0],
-                call(src, Path(tmp) / "match[1]15900.mkv", seconds=52.2, duration=10),
+                call(src, Path(tmp) / "match[1]15900.mkv", seconds=57.2, duration=20),
             )
             self.assertEqual(
                 playlist.read_text(), "file 'old.mkv'\nfile 'match[1]15900.mkv'\n"
@@ -127,7 +128,26 @@ class ClipTests(TestCase):
             self.assertFalse((Path(tmp) / "1").exists())
             notify.assert_called_once_with(data="match[1]15900.mkv")
 
-    def test_missing_run_id_uses_world_uuid(self):
+    @patch.object(ffmpeg_service, "replay_duration", return_value=90)
+    @patch.object(ffmpeg_service, "cut_from_end")
+    def test_padded_draftout_and_rsg(self, cut, probe):
+        src = Data(suffix=".mp4", stat=lambda: Data(st_mtime=1090, st_birthtime=1015))
+        with TemporaryDirectory() as tmp, patch("signals.clip_completed.send"), patch(
+            "draftout.clip.config", base_dir=Path(tmp), extra_seconds_draftout=10
+        ), patch("rsg.clip.config", rsg_video_dir=Path(tmp), extra_seconds_rsg=10):
+            match = Data(id=1, completedAt=1000000, durationMs=40000)
+            output = clip_draftout(match, src)
+            cut.assert_called_with(src, output, seconds=65, duration=60)
+            run = Data(id=2, lastUpdated=990000, eventList=[Data(rta=30000)])
+            output = clip_run(run, src, 1000)
+            cut.assert_called_with(src, output, seconds=65, duration=60)
+            match.completedAt = 1012000
+            match.durationMs = 88000
+            output = clip_draftout(match, src)
+            cut.assert_called_with(src, output, seconds=90, duration=90)
+
+    @patch.object(ffmpeg_service, "replay_duration", return_value=60)
+    def test_missing_run_id_uses_world_uuid(self, probe):
         world = "fabb1838-38b6-4470-b905-118497e511de"
         with (
             TemporaryDirectory() as tmp,
@@ -135,7 +155,9 @@ class ClipTests(TestCase):
             patch.object(ffmpeg_service, "cut_from_end"),
             patch("signals.clip_completed.send"),
         ):
-            output = clip_run(Data(id=0, worldId=world, rta=30), Path("test.mp4"))
+            src = Data(suffix=".mp4", stat=lambda: Data(st_mtime=1000))
+            run = Data(id=0, worldId=world, lastUpdated=1000000, eventList=[Data(rta=30000)])
+            output = clip_run(run, src, 1000)
             self.assertEqual(output.parent, Path(tmp) / world)
             self.assertTrue(output.parent.is_dir())
 

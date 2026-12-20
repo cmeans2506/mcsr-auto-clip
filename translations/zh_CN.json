@@ -1,4 +1,15 @@
 {
+  "DraftoutDescriptionGenerator": {
+    "Board": "任务面板（从左到右，从上到下）",
+    "Scoring timeline": "得分时间线",
+    "No goals scored": "无人得分",
+    "Incomplete scoring data. See final score below.": "得分记录不完整，请以下方终场比分为准。",
+    "Match details": "比赛详情",
+    "Disabled": "已关闭",
+    "Win required": "必须获胜",
+    "Any winner": "不限胜负",
+    "My score": "我方得分"
+  },
   "BaseDescriptionGenerator": {
     "$sub_template\n            \n            ■ Upload Conditions\n            $upload_reason\n                        \n            ■ Links\n            $about_info\n                        \n            ■ Video Info\n            $video_info\n                        \n            ■ Repository Info\n            $repository_info": "\n            $sub_template\n            \n            ■ 上传条件\n            $upload_reason\n                        \n            ■ 链接\n            $about_info\n                        \n            ■ 视频信息\n            $video_info\n                        \n            ■ 项目信息\n            $repository_info\n                     \n        "
   },

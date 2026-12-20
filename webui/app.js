@@ -23,6 +23,11 @@ const labels = {
   start: "Start clipping|启动自动剪辑",
   stop: "Stop clipping|停止自动剪辑",
   ranked_job: "Ranked matches|Ranked 比赛",
+  draftout_job: "Draftout matches|Draftout 比赛",
+  extra_seconds_draftout: "Draftout padding per side (s)|Draftout 首尾各加（秒）",
+  competitive: "Competitive|排位模式",
+  quick_play: "Quick play|快速游戏",
+  lobby: "Lobby|自定义房间",
   rsg_job: "Random seed runs|RSG 速通",
   use_death_clip: "Death clips|死亡剪辑",
   clean_raw_file: "Delete raw replay after clipping|剪辑后删除原始回放",
@@ -35,8 +40,8 @@ const labels = {
   use_cover: "Generate covers|自动生成封面",
   use_description: "Generate description|自动生成简介",
   use_rsg_pb: "Track RSG personal bests|记录 RSG PB",
-  extra_seconds_ranked: "Ranked offset (s)|Ranked 额外时间（秒）",
-  extra_seconds_rsg: "RSG offset (s)|RSG 额外时间（秒）",
+  extra_seconds_ranked: "Ranked & death padding per side (s)|Ranked 和死亡剪辑首尾各加（秒）",
+  extra_seconds_rsg: "RSG padding per side (negative trims, s)|RSG 首尾各加（秒，负数为裁剪）",
   wait_for_datapack: "Command delay (s)|等待指令时间（秒）",
   death_clip_duration: "Death clip duration (s)|死亡剪辑时长（秒）",
   death_clip_ahead_seconds: "Death clip offset (s)|死亡剪辑提前时间（秒）",
@@ -82,6 +87,7 @@ let cfg = {},
 let tab = "home",
   mode = "clip_setting",
   match = "RANKED_MATCH",
+  queue = "competitive",
   pause = false,
   seen = 0;
 const pending = new Map();
@@ -100,7 +106,7 @@ const button = (action, label, attr = "") => '<button data-action="' + action + 
 const select = (id, values, value) => '<select id="' + id + '">' + values.map(k => '<option value="' + esc(k) +
   '" ' + (k === value ? "selected" : "") + '>' + esc(L(k)) + '</option>').join("") + '</select>';
 const blocked = () => !["stopped", "error"].includes(state.phase) || !!state.tasks?.length;
-const locked = new Set(["name", "host", "port", "password", "ranked_job", "rsg_job", "use_death_clip",
+const locked = new Set(["name", "host", "port", "password", "ranked_job", "draftout_job", "rsg_job", "use_death_clip",
   "clean_raw_file", "use_upload"
 ]);
 
@@ -222,7 +228,7 @@ function overview() {
     '</div><div class="stats">' + stat(t("Uptime", "运行时间"), "uptime") + stat(t("Clips", "剪辑完成"), "clips") +
     stat(t("Uploaded", "投稿成功"), "sent") +
     '</div>' + section(t("Services", "服务状态"), row("OBS WebSocket", badge(on, on ? t("Connected", "已连接") : t(
-      "Disconnected", "未连接"))) + ["ranked_job", "rsg_job", "use_death_clip"].map(k => row(L(k), badge(on &&
+      "Disconnected", "未连接"))) + ["ranked_job", "draftout_job", "rsg_job", "use_death_clip"].map(k => row(L(k), badge(on &&
       cfg[k], !cfg[k] ? t("Disabled", "已禁用") : on ? t("Listening", "监听中") : t("Idle", "等待启动")))).join("")) +
     directory();
 }
@@ -239,6 +245,7 @@ function updateHome() {
     upload: t("Uploading", "正在投稿"),
     pb: t("Updating PB", "正在更新 PB"),
     ranked: "Ranked",
+    draftout: "Draftout",
     rsg: "RSG"
   })[k] || k).join(" / ") : state.connected ? t("Waiting for a run", "等待下一场比赛") : t("No active tasks",
     "暂无进行中的任务");
@@ -345,6 +352,19 @@ function clock(key, ms, precise = false) {
       2 ? 3 : 2) + '" value="' + pad(v, i === 2 ? 3 : 2) + '">').join("") + '</div>';
 }
 
+function draftoutSettings(rules) {
+  const rule = rules[queue];
+  const toggle = (key, label) => row(label, '<input type="checkbox" data-draft="' + key + '"' +
+    (rule[key] ? " checked" : "") + ">");
+  return section("Draftout",
+    row(t("Match type", "比赛类型"), select("queue", Object.keys(rules), queue)) +
+    toggle("enabled", t("Enable this queue", "启用此比赛类型")) +
+    toggle("allow_forfeit", t("Include forfeits", "允许投降局（默认仅正常完赛）")) +
+    toggle("require_win", t("Require victory", "必须我方获胜")) +
+    row(t("Minimum own score", "我方最低得分"), '<input type="number" required min="0" step="1" data-draft="min_score" value="' +
+      rule.min_score + '">'));
+}
+
 function timing() {
   const data = cfg[mode],
     current = data.ranked[match];
@@ -361,6 +381,7 @@ function timing() {
         "RUINED_PORTAL"
       ]) +
       '<p>Bastion Type</p>' + options("bastion_type", ["BRIDGE", "STABLES", "HOUSING", "TREASURE"])) +
+    draftoutSettings(data.draftout) +
     section("RSG", Object.entries(data.rsg).map(([k, v]) => row(L(k), clock(k, v))).join("")) + reset();
 }
 
@@ -434,7 +455,7 @@ function render() {
   net();
   const views = {
     home: overview,
-    launch: () => section(t("Player & modes", "玩家和模式"), fields(["name", "ranked_job", "rsg_job",
+    launch: () => section(t("Player & modes", "玩家和模式"), fields(["name", "ranked_job", "draftout_job", "rsg_job",
       "use_death_clip", "clean_raw_file"
     ])) + directory(),
     system: settings,
@@ -510,6 +531,15 @@ $("#page").oninput = ({
     }));
     return;
   }
+  if (x.dataset.draft) {
+    const field = x.dataset.draft;
+    if (!x.checkValidity()) return invalid(x, field);
+    const value = x.type === "checkbox" ? x.checked : x.valueAsNumber;
+    const data = {[mode]: {draftout: {[queue]: {[field]: value}}}};
+    if (x.type === "checkbox") patch(data);
+    else delayed(field, () => patch(data));
+    return;
+  }
   if (x.dataset.set) {
     const values = [...document.querySelectorAll('[data-set="' + x.dataset.set + '"]:checked')].map(el => el
       .value);
@@ -573,9 +603,10 @@ $("#page").oninput = ({
 $("#page").onchange = ({
   target: x
 }) => {
-  if (x.id === "mode" || x.id === "match") {
+  if (x.id === "mode" || x.id === "match" || x.id === "queue") {
     flush();
     if (x.id === "mode") mode = x.value;
+    else if (x.id === "queue") queue = x.value;
     else match = x.value;
     render()
   }

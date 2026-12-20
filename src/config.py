@@ -14,7 +14,7 @@ import os
 import signals
 from mcsr_enums import MatchType, SeedType, BastionType, EventIdType
 
-VERSION = "v1.0.3"
+VERSION = "v1.1.1"
 app_name = "mcsr auto clip"
 config_dir = Path(os.environ["APPDATA"]) / app_name
 config_dir.mkdir(parents=True, exist_ok=True)
@@ -80,7 +80,21 @@ class MatchSetting(BaseModel):
     bastion_type: list[BastionType]
 
 
+class DraftoutRule(BaseModel):
+    enabled: bool = True
+    allow_forfeit: bool = False
+    require_win: bool = True
+    min_score: int = Field(default=0, ge=0)
+
+
+class DraftoutSettings(BaseModel):
+    competitive: DraftoutRule = Field(default_factory=DraftoutRule)
+    quick_play: DraftoutRule = Field(default_factory=DraftoutRule)
+    lobby: DraftoutRule = Field(default_factory=DraftoutRule)
+
+
 class Setting(BaseModel):
+    draftout: DraftoutSettings = Field(default_factory=DraftoutSettings)
     ranked: dict[str, MatchSetting]
     rsg: dict[EventIdType, Milliseconds]
 
@@ -98,7 +112,7 @@ class Player(BaseModel):
 
 
 class Config(BaseModel):
-    launch_fields: ClassVar = {"player", "base_dir", "ranked_job", "rsg_job", "use_death_clip", "clean_raw_file"}
+    launch_fields: ClassVar = {"player", "base_dir", "ranked_job", "draftout_job", "rsg_job", "use_death_clip", "clean_raw_file"}
     timing_fields: ClassVar = {"clip_setting", "upload_setting"}
 
     player: Player = Field(default_factory=lambda: Player(**DEFAULT_PLAYER))
@@ -130,12 +144,14 @@ class Config(BaseModel):
     use_rsg_pb: bool = Field(default=False)
 
     extra_seconds_ranked: int = Field(default=15, ge=0, le=60)
+    extra_seconds_draftout: int = Field(default=15, ge=0, le=60)
     extra_seconds_rsg: int = Field(default=0, ge=-30, le=30)
     wait_for_datapack: int = Field(default=20, ge=0, le=60)
 
     clean_raw_file: bool = Field(default=True)
     use_death_clip: bool = Field(default=True)
     ranked_job: bool = Field(default=True)
+    draftout_job: bool = Field(default=False)
     rsg_job: bool = Field(default=True)
     death_clip_duration: int = Field(default=20, ge=1, le=120)
     death_clip_ahead_seconds: int = Field(default=0, ge=-20, le=20)

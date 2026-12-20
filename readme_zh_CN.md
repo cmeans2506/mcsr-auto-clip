@@ -2,12 +2,20 @@
 
 # MCSR AUTO CLIP
 
-这是一个用于自动切片1.16rsg和ranked的脚本， 符合条件就可以自动切片上传，省去后期的时间。
+本脚本支持自动剪辑 1.16 RSG、Ranked 和 Draftout 比赛，并按条件投稿。
 效果可参考：https://space.bilibili.com/1578160350
 使用教程：https://www.bilibili.com/video/BV1zDBXBkETV
 
 本项目基于 Python3.13、OBS websocket、biliup 和 FFmpeg 等技术实现 
 
+
+## Draftout
+
+在「玩家和模式」中开启 Draftout 比赛。剪辑条件和投稿条件分别设置，每一项都可按排位、快速游戏、自定义房间独立配置。仅处理 `gameMode=draftout` 的比赛。
+
+默认只接受正常完赛且我方获胜的对局，最低得分为 0。开启「允许投降局」会同时接受 `finished` 和 `forfeited`。最低得分包含等于阈值的情况。只有先通过剪辑条件的比赛才会判断投稿条件，因此允许投稿的对局也要在剪辑条件中放行。
+
+开启简介后，视频目录 `draftout/<比赛 ID>/info.json` 会收录完整面板和得分时间线。时间从开局算起，比分按我方在前显示。长简介用任务编号引用面板。OBS 回放缓存需覆盖比赛时长、额外时间和接口延迟。
 
 ## 快速开始
 
@@ -119,6 +127,7 @@ assets
   "use_upload": false,
   "use_rsg_pb": false,
   "extra_seconds_ranked": 15,
+  "extra_seconds_draftout": 15,
   "extra_seconds_rsg": 0,
   "wait_for_datapack": 20,
   
@@ -159,8 +168,9 @@ assets
 | `use_description`                | Boolean | 是否生成视频简介                                                                 |
 | `use_upload`                     | Boolean | 是否启用上传至哔哩哔哩                                                              |
 | `use_rsg_pb`                     | Boolean | 是否启用rsg_pb检测功能                                                           |
-| `extra_seconds_ranked`           | Number  | 视频是从末尾开始剪辑的，剪辑时长为 `RTA + extra_seconds`<br/>默认值为15，如果剪漏了可以适当调大（秒）        |
-| `extra_seconds_rsg`              | Number  | 视频是从末尾开始剪辑的，剪辑时长为 `RTA + extra_seconds`<br/>默认值为0，如果剪漏了可以适当调大（秒）         |
+| `extra_seconds_ranked` | Number | Ranked 和死亡剪辑在原区间前后各增加的秒数，默认各 15 秒。 |
+| `extra_seconds_draftout` | Number | Draftout 比赛首尾各增加的秒数，默认各 15 秒。 |
+| `extra_seconds_rsg` | Number | RSG 首尾各增加的秒数，默认 0。负数表示两端各裁掉相应秒数。 |
 | `wait_for_datapack`              | Number  | rsg完成一场速通后，会等待一段时间再结束录像，期间可以输入种子、datapack list等。默认值为30（秒）                |
 | `clean_raw_file`                 | Boolean | 是否要清理原始文件                                                                |
 | `use_death_clip`                 | Boolean | 是否启用死亡切片                                                                 |

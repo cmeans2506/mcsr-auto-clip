@@ -23,7 +23,14 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['PyQt6', 'playwright'],
+    excludes=[
+        'PyQt6', 'playwright',
+        # The tray only reads and writes ICO files. Dialogs use tkinter directly.
+        'PIL.AvifImagePlugin', 'PIL._avif',
+        'PIL.WebPImagePlugin', 'PIL._webp',
+        'PIL.ImageCms', 'PIL._imagingcms',
+        'PIL.ImageTk', 'PIL._imagingtk',
+    ],
     noarchive=False,
     optimize=0,
 )

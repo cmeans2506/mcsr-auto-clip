@@ -13,7 +13,8 @@ def ts_to_str(timestamp: Optional[int]) -> Optional[str]:
 def ts_to_str_sec(timestamp: Optional[int]) -> Optional[str]:
     if timestamp is None:
         return None
-    return datetime.fromtimestamp(timestamp / 1000).strftime("%M:%S")
+    minutes, seconds = divmod(int(timestamp / 1000), 60)
+    return f"{minutes:02}:{seconds:02}"
 
 
 T = TypeVar('T')

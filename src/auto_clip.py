@@ -9,6 +9,9 @@ from apscheduler.events import EVENT_JOB_ERROR
 
 from ffmpeg_service import ffmpeg_service
 from config import config
+from draftout.clip import clip_match as clip_draftout
+from draftout.draftout_service import DraftoutService
+from draftout.video_info_generator import VideoInfoGenerator as DraftoutVideoInfoGenerator
 from bili_login import login
 from bilibili_uploader import bili_uploader
 from obs_controller import OBSController
@@ -16,7 +19,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.base import STATE_RUNNING, STATE_PAUSED
 
 
-from ranked.clip import clip_deaths, clip_match
+from ranked.clip import death_clip_events, clip_deaths, clip_match
 from rsg.clip import clip_run
 from ranked.video_info_generator import VideoInfoGenerator as RankedVideoInfoGenerator
 from ranked.ranked_service import RankedService, MatchInfo
@@ -55,10 +58,12 @@ class AutoClip:
         # 局部变量：不一定创建实例，根据config中的配置决定是否创建实例，创建实例和检查环境逻辑不分离，根据实例是否为None决定是否启用
         self.obs_controller = OBSController(config.host, config.port, config.password, self.on_obs_disconnect)
         self.ranked_service = RankedService()
+        self.draftout_service = DraftoutService()
         self.paceman_service = PacemanService()
         self.rsg_pb = RsgPb()
 
         self.background_scheduler.add_job(self._execute, args=["ranked"], trigger='interval', seconds=10, id=self._ranked_job.__name__)
+        self.background_scheduler.add_job(self._execute, args=["draftout"], trigger='interval', seconds=10, id=self._draftout_job.__name__)
         self.background_scheduler.add_job(self._execute, args=["rsg"], trigger='interval', seconds=10, id=self._rsg_job.__name__)
 
 
@@ -66,6 +71,7 @@ class AutoClip:
         if self.closing:
             return
         if (mode == "ranked" and not (config.ranked_job or config.use_death_clip)
+                or mode == "draftout" and not config.draftout_job
                 or mode == "rsg" and not config.rsg_job):
             return
         with task_manager.track_task(mode):
@@ -74,6 +80,12 @@ class AutoClip:
             except Exception as exc:
                 signals.clip_failed.send(data=str(exc))
                 raise
+
+    @staticmethod
+    def _wait_for_tail(end_time, extra):
+        remaining = end_time + max(0, extra) - time.time()
+        if remaining > 0:
+            time.sleep(min(remaining, max(0, extra) + 20))
 
     def _rsg_job(self):
         live_run = self.paceman_service.get_latest_run()
@@ -84,12 +96,15 @@ class AutoClip:
             logger.info(f"Complete RSG run detected. Waiting {config.wait_for_datapack} seconds for /datapack list and /seed commands...")
             time.sleep(config.wait_for_datapack)
 
+        # Paceman reports the last split, not the reset time. Keep the command window too.
+        end_time = time.time()
+        self._wait_for_tail(end_time, config.extra_seconds_rsg)
         raw_video_path = self.obs_controller.save_replay()
         if not raw_video_path:
             raise RuntimeError("OBS replay timed out")
         logger.info(f"Saved replay for world [{live_run.id}]: {raw_video_path}")
 
-        cut_video_path = clip_run(live_run=live_run, video_path=raw_video_path)
+        cut_video_path = clip_run(live_run=live_run, video_path=raw_video_path, end_time=end_time)
 
         video_info_generator = RsgVideoInfoGenerator(
             live_run=live_run,
@@ -112,6 +127,22 @@ class AutoClip:
             logger.info(f"Raw video file deleted: {raw_video_path}")
 
 
+    def _draftout_job(self):
+        match = self.draftout_service.get_latest_match()
+        if match is None:
+            return
+        self._wait_for_tail(match.completedAt / 1000, config.extra_seconds_draftout)
+        raw = self.obs_controller.save_replay()
+        if not raw:
+            raise RuntimeError("OBS replay timed out")
+        video = clip_draftout(match, raw)
+        info = DraftoutVideoInfoGenerator(match, video, self.obs_controller).generate()
+        self.draftout_service.processed.add(match.id)
+        if config.use_upload and match.is_valid_for_upload:
+            bili_uploader.upload(info)
+        if config.clean_raw_file:
+            raw.unlink()
+
     def _ranked_job(self):
         latest_match = self.ranked_service.get_latest_match()
         latest_match_data = self.ranked_service.get_latest_death_match()
@@ -120,6 +151,11 @@ class AutoClip:
             return
 
         match_id = latest_match.id_ if latest_match is not None else latest_match_data.id_
+        ends = [latest_match.date] if latest_match is not None else []
+        if latest_match_data is not None:
+            ends.extend(end for _, end in death_clip_events(latest_match_data))
+        if ends:
+            self._wait_for_tail(max(ends), config.extra_seconds_ranked)
         raw_video_path = self.obs_controller.save_replay()
         if not raw_video_path:
             raise RuntimeError("OBS replay timed out")

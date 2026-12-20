@@ -7,9 +7,17 @@ from auto_clip import AutoClip, config
 
 
 class RankedJobTests(unittest.TestCase):
+    @patch("auto_clip.time.time", return_value=1007)
+    @patch("auto_clip.time.sleep")
+    def test_wait_only_for_missing_tail(self, sleep, now):
+        AutoClip._wait_for_tail(1000, 15)
+        AutoClip._wait_for_tail(980, 15)
+        AutoClip._wait_for_tail(1000, 0)
+        sleep.assert_called_once_with(8)
+
     def test_death_clip_without_full_match_clip(self):
         job = AutoClip.__new__(AutoClip)
-        match_data = SimpleNamespace(id_=123)
+        match_data = SimpleNamespace(id_=123, timelines=[])
         replay_path = Path("replay.mkv")
         job.ranked_service = Mock()
         job.ranked_service.get_latest_match.return_value = None

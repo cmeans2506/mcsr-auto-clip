@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: MC; src: url("{{ font }}") }
+body { margin:0; overflow:hidden; background:#100b1a; color:white; font-family:MC,sans-serif }
+.arena, .grid { position:absolute; inset:0 }
+.arena { background:center / cover url("{{ bg }}"); opacity:.18; filter:grayscale(.65) }
+.grid {
+  background:
+    radial-gradient(ellipse 48% 28% at 50% -5%,#eaff9aa8,transparent),
+    radial-gradient(ellipse at bottom,#ffb05438,transparent 46%),
+    linear-gradient(90deg,#53dfff13,transparent 38%,transparent 62%,#ff885b14),
+    repeating-linear-gradient(90deg,#ff94da12 0 2px,transparent 2px 56px),
+    repeating-linear-gradient(#ff94da12 0 2px,transparent 2px 56px),
+    linear-gradient(#120a16aa,#10011777 55%,#090312bb);
+}
+header { position:absolute; top:98px; left:50%; transform:translateX(-50%) scale(.76); transform-origin:top center; text-align:center;
+  filter:drop-shadow(0 12px 0 #080817) drop-shadow(0 0 24px #0009) }
+.logo { width:560px; height:235px; object-fit:contain }
+.brand { transform:skew(-9deg); background:#08162b; border:7px solid #dafffb; padding:5px 30px 15px;
+  box-shadow:0 0 0 8px #060619; font-size:99px; color:#d3ff51; line-height:1.16;
+  text-shadow:0 9px #568429; -webkit-text-stroke:3px; }
+small { display:block; font-size:37px; text-transform:uppercase; letter-spacing:8px;
+  margin-top:13px; color:#98f3ff; text-shadow:0 4px #257391; -webkit-text-stroke:1px }
+.vs { position:absolute; top:48%; left:50%; transform:translate(-50%,-50%) skew(-7deg);
+  font-size:143px; -webkit-text-stroke:8px; text-shadow:0 14px #522849,0 22px #080412,0 0 50px #ff66bb77 }
+.side { position:absolute; top:0; bottom:0; width:46%; --accent:#74eaff }
+.left { left:1% }
+.right { right:1%; --accent:#ff9266 }
+.skin { position:absolute; top:118px; left:50%; transform:translateX(-50%); height:1300px;
+  filter:drop-shadow(0 0 4px var(--accent)) drop-shadow(0 12px 30px #000b) }
+.name { position:absolute; bottom:110px; left:8%; right:8%; height:140px;
+  background:#031b28; border:4px solid #d7eaff; box-shadow:0 13px #040711, inset 0 -9px var(--accent);
+  display:flex; align-items:center; justify-content:center; text-shadow:0 6px #000;
+  -webkit-text-stroke:2px }
+time { position:absolute; bottom:22px; right:36px; background:#070711de; padding:6px 18px;
+  font: bold 49px Segoe UI,sans-serif; border-radius:12px }
+</style>
+<div class="arena"></div>
+<div class="grid"></div>
+{% for player in players %}
+<div class="side {{ 'left' if loop.first else 'right' }}">
+  <img class="skin" src="https://skinrender.dev/render/{{ player.uuid.hex }}/body?size=1024&amp;yaw={{ 32 if loop.first else -32 }}&amp;pitch=5&amp;pose=walk&amp;frame=0.25&amp;crop=true">
+  <div class="name" style="font-size:{{ [65, 665 // (player.username|length)] | min }}px">
+    {{ player.username|e }}
+  </div>
+</div>
+{% endfor %}
+<header>
+  {% if logo %}<img class="logo" src="{{ logo }}">
+  {% else %}<div class="brand">DRAFTOUT<small>{{ queue|e }}</small></div>{% endif %}
+</header>
+<div class="vs">VS</div>
+<time>{{ duration }}</time>
